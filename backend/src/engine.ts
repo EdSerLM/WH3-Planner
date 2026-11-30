@@ -234,6 +234,7 @@ function abilityMods(a: AbilityInfo, effects: { effect: ParsedEffect; skill: str
     if (bv === 'active_time_mod' && forBase) durPct += v;
     else if (bv === 'recharge_mod' && forBase) cdPct += v;
     else if (bv === 'cost_mod') { if (forBase) mana += v; else overMana += v; }
+    else if (bv === 'cost_percentage_mod') { if (forBase) manaPct += v; else overManaPct += v; }
     else if (bv === 'target_intercept_range_mod' && forBase) rangePct += v;
     else if (bv === 'uses_mod' && forBase) uses += v;
     else if (bv === 'enable_overchage') unlocked = true;
@@ -251,7 +252,9 @@ function abilityMods(a: AbilityInfo, effects: { effect: ParsedEffect; skill: str
     const names = [...t.matchAll(/"([^"]+)"/g)].map((m) => m[1].toLowerCase());
     // Sin comillas: todos los hechizos o los de un saber (se aplican al hechizo y a su versión potenciada)
     const lore = names.length ? null : loreTarget(t, a);
-    const forBase = lore ?? names.includes(a.name.toLowerCase());
+    // "…para los hechizos potenciados de…": solo la versión potenciada
+    const onlyOver = lore !== null && /hechizos potenciados/i.test(t);
+    const forBase = !onlyOver && (lore ?? names.includes(a.name.toLowerCase()));
     const forOver = !!over && (lore ?? names.includes(over.name.toLowerCase()));
     if (!forBase && !forOver) continue;
     const label = /^([^:]+):/.exec(t)?.[1] ?? '';
