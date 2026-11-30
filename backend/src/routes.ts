@@ -98,6 +98,33 @@ function potential(body: Body) {
   return out;
 }
 
+/**
+ * Cuánto sube cada unidad con TODO el árbol del personaje (al máximo, rango 50), sin auras ni activas: tarjetas a rango 9
+ * sin él (base) y con él (final), con solo lo que hace falta para la fórmula de fuerza (la misma de Ejército y tarjetas).
+ */
+function charGain(body: Body) {
+  const key = String(body?.character ?? '');
+  const tree = getCharacter(key);
+  if (!tree) throw new HttpError(404, 'Personaje no encontrado');
+  const cards: string[] = Array.isArray(body?.units) ? body.units.map(String) : [];
+  const levels = Object.fromEntries(tree.rows.flat().filter((n) => !n.isMount).map((n) => [n.key, n.levels.length]));
+  const build = { character: key, levels, rank: 50 };
+  const isLord = body?.kind !== 'hero';
+  const run = (withChar: boolean) => compute({
+    lord: withChar && isLord ? build : null, heroes: withChar && !isLord ? [build] : [],
+    units: cards.map((card) => ({ card, count: 1, rank: 9 })), techs: [], activeAbilities: [], inAura: false,
+  } as ComputeRequest).cards.filter((c) => c.kind === 'unit');
+  const without = new Map(run(false).map((c) => [c.id, c]));
+  const out: Record<string, unknown> = {};
+  for (const c of run(true)) {
+    const b = without.get(c.id);
+    if (!b) continue;
+    const stats = Object.fromEntries(Object.entries(c.stats).map(([k, l]) => [k, { base: b.stats[k as keyof typeof b.stats]?.final ?? l.base, final: l.final }]));
+    out[c.id] = { id: c.id, models: c.models, interval: c.interval, missile: c.missile, stats };
+  }
+  return out;
+}
+
 const IMMUNE_CONTACT = 'Inmune a los efectos de contacto';
 type Debuff = ReturnType<typeof compute>['enemyDebuffs'][number];
 /** Efecto de contacto del arma (cuerpo a cuerpo) o del proyectil (a distancia) como debuff de quien recibe el golpe */
@@ -371,6 +398,7 @@ export function handle(method: string, path: string, q: Q, body: Body): unknown 
     if (a === 'tech-summary') return techSummary(Array.isArray(body?.techs) ? body.techs.map(String) : []);
     if (a === 'techs' && b === 'units') return techUnits(body);
     if (a === 'characters' && b === 'potential') return potential(body);
+    if (a === 'characters' && b === 'gain') return charGain(body);
     if (a === 'compute') {
       try { return compute({ ...(body as ComputeRequest), units: body?.units ?? [] }); } catch (e) { throw new HttpError(400, (e as Error).message); }
     }

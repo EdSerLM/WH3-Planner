@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import type { UnitData } from '../types';
 import { UnitTile } from './ArmySetup';
+import { useCharGain, gainLine } from '../useCharGain';
+import { fmtX } from '../unitPower';
 
 /**
  * Junto al selector del personaje: las unidades de su roster a las que más bufan sus habilidades, cómo se juega su
@@ -24,29 +26,31 @@ export function CharInfo({ character, kind, units, history, howToPlay, factionNa
     if (!units.length) { setPotential({}); return; }
     api.charPotential(character, kind, units.map((u) => u.card)).then(setPotential).catch(() => setPotential({}));
   }, [character, kind, units]);
-  // Las que reciben más habilidades de su árbol (las que bufan a todo el ejército cuentan igual para todas)
+  // Las que más fuerza ganan con todo su árbol (misma fórmula que Ejército y tarjetas; sin auras ni activas)
+  const gain = useCharGain(character, kind, units);
   const top = useMemo(() => {
     const n = (c: string) => new Set([...(potential[c]?.now ?? []), ...(potential[c]?.r7 ?? [])]).size;
-    const ranked = units.filter((u) => n(u.card) > 0).sort((a, b) => n(b.card) - n(a.card) || b.cost - a.cost);
-    const max = ranked.length ? n(ranked[0].card) : 0;
-    const min = ranked.length ? n(ranked[ranked.length - 1].card) : 0;
-    return { list: ranked.slice(0, 4).map((u) => ({ u, n: n(u.card) })), flat: max === min && ranked.length > 4 };
-  }, [potential, units]);
+    const x = (c: string) => gain.get(c)?.x ?? 1;
+    const ranked = units.filter((u) => x(u.card) > 1.005).sort((a, b) => x(b.card) - x(a.card) || (gain.get(b.card)?.after ?? 0) - (gain.get(a.card)?.after ?? 0));
+    const max = ranked.length ? x(ranked[0].card) : 1;
+    const min = ranked.length ? x(ranked[ranked.length - 1].card) : 1;
+    return { list: ranked.slice(0, 4).map((u) => ({ u, n: n(u.card), g: gain.get(u.card)! })), flat: max - min < 0.01 && ranked.length > 4 };
+  }, [potential, units, gain]);
 
   if (!top.list.length && !history && !howToPlay) return null;
   return (
     <div className="char-info">
       {top.list.length > 0 && (
         <div className="ci-block">
-          <div className="ci-title">Sus habilidades potencian más a</div>
+          <div className="ci-title" title="Cuánto sube su fuerza (DPS contra infantería) con todo su árbol al máximo, sin auras ni habilidades activas: la misma fórmula de Ejército y tarjetas. 1.ª/6 = la más fuerte de su especialidad con esos bufos">Sus habilidades potencian más a</div>
           {top.flat ? (
-            <p className="small muted">Sus habilidades bufan a todo el ejército por igual ({top.list[0].n}).</p>
+            <p className="small muted">Sus habilidades suben a todo el ejército por igual ({fmtX(top.list[0].g.x)}).</p>
           ) : (
             <div className="ci-units">
-              {top.list.map(({ u, n }) => (
-                <div key={u.card} className="ci-unit" title={`${n} habilidades de su árbol le cambian la tarjeta`}>
+              {top.list.map(({ u, n, g }) => (
+                <div key={u.card} className="ci-unit" title={`${u.name}\n${gainLine(g)}\n${n} habilidades de su árbol le cambian la tarjeta`}>
                   <UnitTile u={u} />
-                  <span className="small"><b className="gold">{n}</b> hab.</span>
+                  <span className="small"><b className="gold">{fmtX(g.x)}</b>{g.of > 1 ? <span className="muted"> · {g.posAfter}.ª/{g.of}</span> : null}</span>
                 </div>
               ))}
             </div>

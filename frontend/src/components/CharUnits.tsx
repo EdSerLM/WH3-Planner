@@ -6,6 +6,8 @@ import { buyNodes } from '../treeLogic';
 import { UnitBadgeStrip } from './ArmySetup';
 import { UnitBuffSummary } from './UnitBuffSummary';
 import { SkillUnits } from './SkillUnits';
+import { useCharGain, gainLine } from '../useCharGain';
+import { fmtX } from '../unitPower';
 
 const VIEW_KEY = 'wh3-planner:charunits-view';
 
@@ -52,6 +54,8 @@ export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNam
     if (!units.length) { setPotential({}); return; }
     api.charPotential(character, kind, units.map((u) => u.card)).then(setPotential).catch(() => setPotential({}));
   }, [character, kind, units]);
+  // Misma fórmula de fuerza que Ejército y tarjetas: cuánto la sube todo su árbol y su puesto en su especialidad
+  const gain = useCharGain(character, kind, units);
   const suffix = ` (${owner})`;
   // Solo lo que dan las habilidades del árbol todo el tiempo: las auras y habilidades de batalla dependen de la batalla
   const inBattle = useMemo(() => new Set(abilityNames), [abilityNames]);
@@ -166,7 +170,8 @@ export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNam
               const row = (x: string) => (rowOf.get(x) ? ` · ${rowOf.get(x)}` : '');
               const now = [...s.now.map((x) => `✦ ${x}${row(x)}`), ...s.missNow.map((x) => `○ ${x} (sin comprar)${row(x)}`)];
               const r7 = [...s.r7.map((x) => `✦ ${x}${row(x)}`), ...s.missR7.map((x) => `○ ${x} (sin comprar)${row(x)}`)];
-              return [...now, ...(r7.length ? ['— Solo en rango 7+ —', ...r7] : [])].join('\n');
+              const g = gain.get(id);
+              return [...now, ...(r7.length ? ['— Solo en rango 7+ —', ...r7] : []), ...(g ? ['', gainLine(g)] : [])].join('\n');
             }}
             selected={selected}
             onPick={(id) => setSelected(selected === id ? null : id)}
@@ -176,6 +181,11 @@ export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNam
       )}
       {sel && (
         <div className="tech-unit-detail">
+          {selected && gain.get(selected) && (() => { const g = gain.get(selected)!; return (
+            <p className="small gain-line" title="Misma fórmula que en Ejército y tarjetas: DPS de la unidad completa contra infantería (defensa 30, armadura 50). Con todo el árbol del personaje al máximo; sin auras ni habilidades activas, que dependen de la batalla">
+              💪 Con todo su árbol: <b className="gold">{fmtX(g.x)}</b> de {g.metric}
+              {g.of > 1 ? <> · {g.role}: <b>{g.posBefore}.ª → {g.posAfter}.ª</b> más fuerte de {g.of}</> : null}
+            </p>); })()}
           {armyWide.size > 0 && <p className="small muted">Además recibe lo de todo el ejército: {[...armyWide].join(', ')}.</p>}
           <ul className="tech-unit-list small">
             {sel.totalNow > 0 && <li className="list-head">Siempre ({sel.now.length}/{sel.totalNow})</li>}

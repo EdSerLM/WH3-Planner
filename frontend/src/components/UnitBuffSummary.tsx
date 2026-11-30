@@ -59,6 +59,8 @@ function groupContributions(card: ComputedCard) {
 
 export function UnitBuffSummary({ card, labels, onClose }: Props) {
   const groups = groupContributions(card);
+  // Auras y activas: dependen de la batalla (que la unidad esté cerca, que la enciendas)
+  const battle = groups.flatMap((g) => g.lines.filter((l) => /aura|activa/.test(l.conditional ?? '')).map((l) => ({ ...l, owner: g.owner })));
   const changed = (Object.entries(card.stats) as [StatKey, ComputedCard['stats'][StatKey]][]).filter(([s, l]) => statDiff(l.final, l.base, s) !== 0);
 
   return (
@@ -82,7 +84,7 @@ export function UnitBuffSummary({ card, labels, onClose }: Props) {
                         <td className="num"><b className={l.value < 0 && l.how !== 'mult' ? 'down' : 'up'}>{valueText(l)}</b></td>
                         <td>
                           {l.stats.map((s) => labels[s] ?? s).join(', ')}
-                          {l.conditional ? <span className="chip">{l.conditional}</span> : null}
+                          {l.conditional ? <span className={'chip' + (/aura|activa/.test(l.conditional) ? ' chip-battle' : '')} title={/aura/.test(l.conditional) ? 'Aura: solo si la unidad está dentro de su alcance' : /activa/.test(l.conditional) ? 'Activa: solo mientras está encendida' : undefined}>{/aura/.test(l.conditional) ? 'aura · solo cerca' : l.conditional}</span> : null}
                         </td>
                         <td className="muted small src">{l.skill}</td>
                       </tr>
@@ -114,6 +116,11 @@ export function UnitBuffSummary({ card, labels, onClose }: Props) {
                   })}
                 </tbody>
               </table>
+              {battle.length > 0 && (
+                <p className="small muted">
+                  Incluye {battle.length === 1 ? 'un bufo' : `${battle.length} bufos`} de batalla que no siempre tiene: {battle.map((l) => `${valueText(l)} ${l.stats.map((s) => labels[s] ?? s).join(', ')} (${l.skill}, ${/aura/.test(l.conditional ?? '') ? 'aura: solo cerca' : 'activa'})`).join(' · ')}.
+                </p>
+              )}
             </section>
           )}
         </div>

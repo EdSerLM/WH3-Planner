@@ -1,4 +1,4 @@
-import type { AbilityInfo, TechTreeData, TechTreeSummary, ArmyState, CampaignFaction, CampaignStartRace, LoreInfo, GraphData, TechSummaryData, CharacterSummary, CharacterTree, ComputeResult, DpsRow, Meta, AbilityTiming, TimedAbilityInfo, SavedBuild, UnitData } from './types';
+import type { AbilityInfo, TechTreeData, TechTreeSummary, ArmyState, CampaignFaction, CampaignStartRace, LoreInfo, GraphData, TechSummaryData, CharacterSummary, CharacterTree, ComputeResult, ComputedCard, DpsRow, Meta, AbilityTiming, TimedAbilityInfo, SavedBuild, UnitData } from './types';
 
 // Web estática (celular, GitHub Pages): no hay servidor, el backend corre en el navegador con los mismos datos
 const STATIC = import.meta.env.VITE_STATIC === '1';
@@ -49,6 +49,9 @@ export const api = {
     req<{ hits: Record<string, string[]>; art: Record<string, string> }>('/api/techs/units', { method: 'POST', body: JSON.stringify({ techs, units, chars }) }),
   charPotential: (character: string, kind: 'lord' | 'hero', units: string[]) =>
     req<Record<string, { now: string[]; r7: string[] }>>('/api/characters/potential', { method: 'POST', body: JSON.stringify({ character, kind, units }) }),
+  /** Tarjetas de cada unidad a rango 9 sin y con todo el árbol del personaje (base = sin él, final = con él), sin auras */
+  charGain: (character: string, kind: 'lord' | 'hero', units: string[]) =>
+    req<Record<string, ComputedCard>>('/api/characters/gain', { method: 'POST', body: JSON.stringify({ character, kind, units }) }),
   techTrees: (faction: string) => req<TechTreeSummary[]>(`/api/techs?faction=${encodeURIComponent(faction)}`),
   techTree: (key: string, variant?: string) =>
     req<TechTreeData>(`/api/techs/${encodeURIComponent(key)}${variant ? `?variant=${encodeURIComponent(variant)}` : ''}`),
