@@ -303,7 +303,6 @@ export function buildChronicle(cards: ComputedCard[], units: UnitData[], subcult
     const w = n.split(' ')[0];
     return /as$/i.test(w) ? `las ${n}` : /s$/i.test(w) ? `los ${n}` : /a$/i.test(w) ? `la ${n}` : `el ${n}`;
   };
-  const namesOf = (t: string) => [...new Set(unitCards.filter((x) => (TROOP_OF[x.u?.group ?? ''] ?? 'inf') === t).map((x) => proseName(x.c.name)))];
   const core = [...groups].sort((a, b) => b[1] - a[1])[0][0];
   const CORE: Record<string, string[]> = {
     inf: ['Su infantería forma el corazón de la hueste', 'La infantería es el corazón de la hueste'],
@@ -403,7 +402,6 @@ export function buildChronicle(cards: ComputedCard[], units: UnitData[], subcult
   // Magia: si el señor o algún héroe lanza hechizos (con coste de maná)
   const chars = new Set([lord?.id, ...heroes.map((h) => h.id)].filter(Boolean));
   const casters = abilities.some((a) => chars.has(a.ownerKey) && ((a.mana ?? 0) > 0 || a.spell));
-  const magicHits = casters || lord?.magicalAttacks || heroes.some((h) => h.magicalAttacks) || count((x) => x.c.magicalAttacks) > 0;
   if (casters && v.magic) strong.push(v.magic);
   if (count((x) => x.c.stats.armour.final >= 100) >= 2 && v.armour) strong.push(v.armour);
   if (count((x) => has(x, 'Causa miedo') || has(x, 'Causa terror')) && v.fear) strong.push(v.fear);
@@ -414,7 +412,6 @@ export function buildChronicle(cards: ComputedCard[], units: UnitData[], subcult
   out.push(`«${pick(v.cry, seed, 'c')}»`);
   return out;
 }
-const GENERIC_T: Record<string, string> = { inf: 'infantería', missile: 'tiradores', cav: 'caballería', monster: 'monstruos', art: 'máquinas de guerra' };
 
 export function ArmyDescription({ cards, units, usedSlots, subculture, abilities, legendary, titles }: Props) {
   const parts = useMemo(() => buildDescription(cards, units, usedSlots), [cards, units, usedSlots]);

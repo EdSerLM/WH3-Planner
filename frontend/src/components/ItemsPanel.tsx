@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from './Modal';
 import type { BuildSelection, CharacterTree, ItemInfo } from '../types';
 import { rankOf, setRank } from '../treeLogic';
+import { norm } from '../text';
 
 const CAT_ES: Record<string, string> = {
   weapon: 'Arma', armour: 'Armadura', talisman: 'Talismán', enchanted_item: 'Objeto hechizado', arcane_item: 'Objeto arcano',
@@ -10,7 +11,6 @@ const CAT_ES: Record<string, string> = {
 const CAT_ICON: Record<string, string> = { weapon: '🗡', armour: '🛡', talisman: '✧', enchanted_item: '✦', arcane_item: '✺', general: '☺', banner: '⚑', follower: '☺' };
 const RARITY_ES: Record<string, string> = { common: 'común', uncommon: 'poco común', rare: 'raro', unique: 'único' };
 const GEN_CATS = ['weapon', 'armour', 'talisman', 'enchanted_item', 'arcane_item', 'follower', 'general'];
-const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const ONE_PER_SLOT = new Set(['weapon', 'armour', 'talisman', 'enchanted_item', 'arcane_item']);
 const KIND: Record<string, string> = { battle: 'Batalla', attribute: 'Atributo', ability: 'Habilidad', magic: 'Magia', campaign: 'Campaña', mount: 'Montura', other: 'Otro' };
 const TARGET: Record<string, string> = { self: 'propio', army: 'ejército', lord: 'al señor', chars: 'personajes', none: '' };

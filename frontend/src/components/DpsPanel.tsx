@@ -736,7 +736,6 @@ function TargetSheet({ r }: { r: DpsRow }) {
   const i = r.info;
   const d = r.detail;
   const res = i ? RES_ES.filter(([k]) => i.res[k] !== 0) : [];
-  const rawHit = d ? 35 + d.ma + d.bonus - d.md : 0;
   return (
     <div className="target-sheet">
       {i?.desc && <p className="trait-desc">{i.desc}</p>}

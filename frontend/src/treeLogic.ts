@@ -1,5 +1,5 @@
 import type { BuildSelection, CharacterTree, SkillNode } from './types';
-import { MAX_RANK, autoRank, effectiveLevel, nextLevelBlock, pointsAtRank, pointsFor } from './rankRules';
+import { MAX_RANK, autoRank, effectiveLevel, pointsAtRank, pointsFor } from './rankRules';
 
 /** Rango efectivo del personaje: el mínimo elegido o el que piden sus habilidades (lo que sea mayor). */
 export function rankOf(sel: BuildSelection): number {

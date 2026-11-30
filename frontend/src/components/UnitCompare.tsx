@@ -3,6 +3,7 @@ import { api } from '../api';
 import { fmtStat } from '../statFormat';
 import { StatImg } from '../gameIcons';
 import type { ArmyState, ComputedCard, StatKey, UnitData } from '../types';
+import { norm } from '../text';
 
 /**
  * Comparador de unidades: columnas con unidades de tu ejército (con sus bufos, rango y habilidades activas) y de
@@ -96,7 +97,6 @@ export function UnitCompare({ army, cards }: Props) {
   const add = (p: Pick) => setPicks((l) => (l.some((x) => pickId(x) === pickId(p)) || l.length >= 6 ? l : [...l, p]));
   const del = (p: Pick) => setPicks((l) => l.filter((x) => pickId(x) !== pickId(p)));
 
-  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const results = useMemo(() => {
     const t = norm(q.trim());
     if (t.length < 2) return [];

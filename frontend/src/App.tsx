@@ -943,10 +943,10 @@ const MECH_TAB: [RegExp, string][] = [
   [/^COOKING$/, '🍲 Caldero de Grom'], [/^LAIR$/, '🦇 Guarida de Vampiros'], [/^BREW$/, '⚗️ Brebajes de Ostankya'], [/^MARKS$/, '💜 Marcas de Crueldad'], [/^ULRIC$/, '🐺 Rituales de Ulric'], [/^CHIEF$/, '🪓 Jefes de Tamurkhan'], [/^WORKSHOP$/, '⚙️ Taller de Ikit'], [/^FORGE_BUFF$/, '🔥 Bendiciones de Daith'], [/^PLAGUE$/, '🧪 Plagas de Nurgle'], [/^OFFER_TO_THE_MAW$/, '🍖 Ofrenda a las Fauces'], [/BOOKS_OF_NAGASH/, '📕 Libros de Nagash'], [/^ICE_COURT$/, '❄️ Corte de Hielo'], [/^VOWS$/, '⚜️ Votos'], [/^SHANTY$/, '🏴‍☠️ Saloma perdida'], [/^WHITE_TOWER$/, '📜 Torre Blanca'], [/^ATHEL_TAMARHA$/, '⛓️ Athel Tamarha'], [/^CAVILL$/, '🐺 Cavill'], [/^GRUNGNI$/, '🎈 Espíritu de Grungni'], [/^MALAKAI_ADV$/, '🗺️ Aventuras de Malakai'],
 ];
 /** Mecánicas que se ven con la facción de campaña elegida (las de otra facción se ocultan; las cortes siempre) */
-function visibleSets<T extends { category: string; faction?: string }>(sets: T[] | undefined, campaign?: string): T[] {
+function visibleSets<T extends { category: string; faction?: string; notFaction?: string }>(sets: T[] | undefined, campaign?: string): T[] {
   return (sets ?? []).filter((s) => !(s.notFaction && campaign === s.notFaction) && (!s.faction || !campaign || s.faction === campaign || s.category === 'COURT'));
 }
-function mechTabLabel(sets: { category: string; faction?: string }[], campaign?: string) {
+function mechTabLabel(sets: { category: string; faction?: string; notFaction?: string }[], campaign?: string) {
   const mine = visibleSets(sets, campaign);
   const labels = MECH_TAB.filter(([re]) => mine.some((s) => re.test(s.category))).map(([, l]) => l);
   return labels.length === 0 ? '🌟 Mecánicas' : labels.length <= 2 ? labels.join(' / ') : `${labels[0]} +${labels.length - 1}`;

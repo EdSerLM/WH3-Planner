@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { AbilityImg } from '../gameIcons';
 import type { LoreInfo, RawAbility, RawAbilityPhase, SpellDamage } from '../types';
+import { norm } from '../text';
 
 /**
  * Visor de hechizos: cada saber con sus hechizos, la versión normal al lado de la sobrecargada y lo que cambia
@@ -118,7 +119,6 @@ export function SpellViewer() {
   const pick = (k: string) => { setSel(k); try { localStorage.setItem(PICK_KEY, k); } catch { /* sin almacenamiento */ } };
   if (err) return <p className="muted">No pude cargar los saberes: {err}</p>;
   if (!lores) return <p className="muted">Cargando saberes…</p>;
-  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const t = norm(q.trim());
   const match = (l: LoreInfo) => !t || norm(l.name).includes(t) || l.spells.some((s) => norm(s.normal.name).includes(t));
   const shown = lores.filter(match);

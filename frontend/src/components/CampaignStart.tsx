@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { Flag } from '../gameIcons';
 import type { CampaignStartRace } from '../types';
+import { norm } from '../text';
 
 /**
  * Elección de raza y campaña como en la pantalla de inicio del juego: razas a la izquierda y, a la derecha,
@@ -18,7 +19,6 @@ interface Props {
 const ALIGN_NAME = { order: 'Fuerzas del Orden', chaos: 'Fuerzas del Caos', destruction: 'Fuerzas de la Destrucción' } as const;
 
 let cache: CampaignStartRace[] | null = null;
-const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function CampaignStart({ faction, campaign, onPick, onClose }: Props) {
   const [races, setRaces] = useState<CampaignStartRace[]>(cache ?? []);

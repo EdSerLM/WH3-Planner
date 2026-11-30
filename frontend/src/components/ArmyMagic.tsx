@@ -15,7 +15,6 @@ interface Props {
 // Valores del juego (db.pack, _kv_winds_of_magic_params): reserva máxima de un ejército en campaña sin bonos,
 // reserva inicial en batalla personalizada y parte disponible al empezar
 const CAMPAIGN_MAX = 100, CUSTOM_POOL = 80, CUSTOM_START = 0.15;
-const CAMPAIGN_RANGES: [string, string][] = [['Vientos bajos', '1–40'], ['Vientos medios', '41–80'], ['Vientos altos', '81–120']];
 
 const num = (v?: number) => (v === undefined ? '—' : Number.isInteger(v) ? String(v) : v.toFixed(1));
 const CAP_RE = /Capacidad de la reserva energética de Vientos de la Magia: ([+-]?\d+(?:[.,]\d+)?)/i;

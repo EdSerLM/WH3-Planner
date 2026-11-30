@@ -222,7 +222,7 @@ export function MechanicPanel({ sets, selection, onChange, army }: Props) {
       {e.text}
     </li>
   );
-  const tip = (s: InitiativeSet, it: Item, extra = '') =>
+  const tip = (_s: InitiativeSet, it: Item, extra = '') =>
     [it.name, it.requirement, ...it.effects.filter((e) => e.text).map((e) => `${e.bad ? '▼' : '▲'} ${e.text}`), extra].filter(Boolean).join('\n');
 
   const forBadge = (s: InitiativeSet, it: Item) =>

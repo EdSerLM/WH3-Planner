@@ -8,7 +8,7 @@ import { ItemsPanel } from './ItemsPanel';
 import { spellPick } from '../spellPicks';
 import { BannerPick } from './BannerPick';
 import type { BannerOption } from '../types';
-const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+import { norm } from '../text';
 
 interface Props {
   /** Estandartes que puede llevar este personaje (de él o de otros del ejército) */

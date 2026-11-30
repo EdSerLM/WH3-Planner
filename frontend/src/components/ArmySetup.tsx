@@ -127,7 +127,7 @@ const GAIN_STATS: [StatKey, string][] = [
 const GAIN_RES: [StatKey, string][] = [['resPhysical', 'Res. física'], ['resMissile', 'Res. proyectiles'], ['resMagic', 'Res. hechizos'], ['resFlame', 'Res. fuego'], ['resWard', 'Salvación']];
 function buffGain(c?: ComputedCard): { total: number; parts: Gain['parts'] } | null {
   if (!c) return null;
-  const parts: { label: string; pct: number }[] = [];
+  const parts: Gain['parts'] = [];
   for (const [k, label] of GAIN_STATS) {
     const l = c.stats[k];
     if (l && l.base > 0 && l.final !== l.base) parts.push({ label, pct: ((l.final - l.base) / l.base) * 100, from: l.base, to: l.final });
@@ -172,7 +172,8 @@ export function ArmySetup({ units, army, usedSlots, buffs, rosterCards, cards, c
   const gains = useMemo(() => {
     const out = new Map<string, Gain>();
     if (!anyBuffs) return out;
-    const byGroup = new Map<string, { card: string; total: number; parts: Gain['parts'] }[]>();
+    type Row = { card: string; name: string; cost: number; ranged: boolean; role: string; before: number; after: number; total: number; parts: Gain['parts'] };
+    const byGroup = new Map<string, Row[]>();
     // Solo compiten las que se ven en el roster: sin Renombre ni Monstrous Arcanum si sus casillas están apagadas
     for (const u of units) {
       if (allowed && !allowed.has(u.card)) continue;
@@ -801,7 +802,7 @@ function InfoPanel({ focus, unit, card, inArmy, buffs, upgradeRank, building, ga
           {gain.board.length > 1 && (() => {
             const max = Math.max(...gain.board.map((b) => b.after), 1);
             const idx = gain.board.findIndex((b) => b.card === unit.card);
-            const show = gain.board.filter((b, i) => i < 5 || i === idx);
+            const show = gain.board.filter((_, i) => i < 5 || i === idx);
             return (
               <div className="gain-board" title="Daño por segundo de la unidad completa contra el objetivo elegido arriba del roster; la parte verde es lo que suman tus bufos">
                 <div className="small muted">Las más fuertes {gain.scope ? `(${gain.scope})` : 'de su tipo'} con tus bufos</div>

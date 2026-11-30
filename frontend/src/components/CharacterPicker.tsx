@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CharacterSummary } from '../types';
 import { GameIcon } from '../gameIcons';
+import { norm } from '../text';
 
 interface Props {
   characters: CharacterSummary[];
@@ -11,7 +12,6 @@ interface Props {
   campaign?: string;
 }
 
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Símbolo del saber: el icono de su pasiva de saber; con más de un saber, el de saber combinado */
 function LoreBadge({ c }: { c?: CharacterSummary }) {
