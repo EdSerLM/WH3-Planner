@@ -135,7 +135,7 @@ export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNam
           <p className="muted small">
             ✦ compradas / posibles = habilidades de {owner} que le cambian la tarjeta siempre y cuántas de su árbol podrían hacerlo; R7 = las mismas cuentas para las que solo valen con la unidad en rango 7 o más (o el rango que pidan).
             En gris: todavía no recibe nada. Clic en una unidad para ver cuáles son y todo lo que recibe. Solo cuenta lo que dan las habilidades del árbol
-            todo el tiempo; las auras, habilidades de batalla, monturas y excluyentes que no elegiste no.
+            todo el tiempo; las auras (solo si el personaje está cerca), habilidades de batalla, monturas y excluyentes que no elegiste no, ni en la ficha ni en los totales.
           </p>
           <div className="badge-strip-tools small">
             <span className="seg">

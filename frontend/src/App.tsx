@@ -311,10 +311,13 @@ export default function App() {
   const [rosterBuffs, setRosterBuffs] = useState<RosterBuffs>({});
   // Tarjetas del roster con tus bufos (rango 0), para la ficha de cada unidad
   const [rosterCards, setRosterCards] = useState<Record<string, ComputedCard>>({});
+  // Las mismas sin auras ni activas: lo que el árbol da siempre, para la parte del personaje
+  const [rosterCardsCalm, setRosterCardsCalm] = useState<Record<string, ComputedCard>>({});
   useEffect(() => {
     if (!units.length || (!army.lord && !army.heroes.length && !army.techs?.length)) {
       setRosterBuffs({});
       setRosterCards({});
+      setRosterCardsCalm({});
       return;
     }
     const base: ArmyState = { ...army, activeAbilities: [], units: [] };
@@ -322,14 +325,17 @@ export default function App() {
       Promise.all([
         api.compute({ ...base, units: units.map((u) => ({ card: u.card, count: 1, rank: 0 })) }),
         api.compute({ ...base, units: units.map((u) => ({ card: u.card, count: 1, rank: 9 })) }),
+        api.compute({ ...base, inAura: false, units: units.map((u) => ({ card: u.card, count: 1, rank: 0 })) }),
       ])
-        .then(([now, r7]) => {
+        .then(([now, r7, calm]) => {
           setRosterBuffs(buffSources(now, r7, meta?.statLabels ?? {}));
           setRosterCards(Object.fromEntries(now.cards.filter((c) => c.kind === 'unit').map((c) => [c.id, c])));
+          setRosterCardsCalm(Object.fromEntries(calm.cards.filter((c) => c.kind === 'unit').map((c) => [c.id, c])));
         })
         .catch(() => {
           setRosterBuffs({});
           setRosterCards({});
+          setRosterCardsCalm({});
         });
     }, 300);
     return () => clearTimeout(t);
@@ -750,7 +756,7 @@ export default function App() {
               )}
               {/* Debajo del árbol, los dones (Daniel), los hechizos y las mecánicas: a qué unidades llega lo elegido */}
               {leftView !== 'summary' && (
-                <CharUnits owner={currentTree.name} units={charUnits} showRoR={charRoR} onShowRoR={setCharRoR} rosterCards={rosterCards} buffs={rosterBuffs} labels={labels}
+                <CharUnits owner={currentTree.name} units={charUnits} showRoR={charRoR} onShowRoR={setCharRoR} rosterCards={rosterCardsCalm} buffs={rosterBuffs} labels={labels}
                   abilityNames={(result?.abilities ?? []).filter((a) => a.owner === currentTree.name).map((a) => a.name)}
                   character={currentSel.character} kind={tab === 'lord' ? 'lord' : 'hero'}
                   tree={currentTree} selection={currentSel} onChange={updateSelection} />
