@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Modal } from './Modal';
 import type { BuildSelection, CharacterTree, ItemInfo } from '../types';
 import { rankOf, setRank } from '../treeLogic';
 
@@ -88,16 +89,10 @@ export function ItemsPanel({ tree, selection, onChange, campaign }: Props) {
     </button>
   );
 
-  return (
-    <div className="items">
-      <div className="items-head">
-        <b>Objetos</b>
-        {own.length > 0 && <button className="ghost" onClick={equipOwn} title="Los de su misión y los que solo él puede llevar, uno por ranura">Equipar los suyos</button>}
-        <button className="ghost" onClick={() => apply([])} disabled={!worn.size}>Quitar</button>
-        {sets.map((s) => <span key={s.key} className="set-ok">✓ Conjunto: {s.name}</span>)}
-      </div>
+  const body = (
+    <>
       <div className="small muted">Uno por ranura (arma, armadura, talismán, hechizado, arcano): elegir otro cambia el anterior.</div>
-      {own.length > 0 && <div className="item-chips">{own.map(chip)}</div>}
+      {own.length > 0 && <><div className="small muted items-sub">Suyos (misión o solo él los puede llevar):</div><div className="item-chips">{own.map(chip)}</div></>}
       {others.length > 0 && (
         <>
           <div className="small muted items-sub">Otros que puede llevar (se consiguen en campaña y los comparten varios personajes):</div>
@@ -106,27 +101,49 @@ export function ItemsPanel({ tree, selection, onChange, campaign }: Props) {
       )}
       {generic.length > 0 && (
         <div className="items-gen">
-          <div className="small muted items-sub">
-            Objetos comunes y seguidores ({generic.length}: botín, seguidores, únicos del mundo y de mecánicas):
-            {!openGen && <button className="ghost" onClick={() => setOpenGen(true)}>Buscar y equipar</button>}
-          </div>
+          <div className="small muted items-sub">Objetos comunes y seguidores ({generic.length}: botín, seguidores, únicos del mundo y de mecánicas){genWorn.length ? ' · equipados:' : ''}</div>
           {genWorn.length > 0 && <div className="item-chips">{genWorn.map(chip)}</div>}
-          {openGen && (
-            <>
-              <div className="items-search">
-                <input autoFocus value={q} placeholder="Buscar por nombre o efecto (p. ej. fuerza del arma, armadura)" onChange={(e) => setQ(e.target.value)} />
-                <select value={cat} onChange={(e) => setCat(e.target.value)}>
-                  <option value="">Todas</option>
-                  {generic.some((i) => i.how) && <option value="__how">🎭 De maquinaciones ({generic.filter((i) => i.how).length})</option>}
-                  {GEN_CATS.filter((c) => generic.some((i) => i.category === c)).map((c) => <option key={c} value={c}>{CAT_ES[c] ?? c}</option>)}
-                </select>
-                <button className="ghost" onClick={() => { setOpenGen(false); setQ(''); setCat(''); }}>Cerrar</button>
-              </div>
-              <div className="item-chips">{genHits.filter((i) => !worn.has(i.key)).slice(0, 60).map(chip)}</div>
-              {genHits.length > 60 && <div className="small muted">Mostrando 60 de {genHits.length}: escribe para afinar.</div>}
-            </>
-          )}
+          <div className="items-search">
+            <input value={q} placeholder="Buscar por nombre o efecto (p. ej. fuerza del arma, armadura)" onChange={(e) => setQ(e.target.value)} />
+            <select value={cat} onChange={(e) => setCat(e.target.value)}>
+              <option value="">Todas</option>
+              {generic.some((i) => i.how) && <option value="__how">🎭 De maquinaciones ({generic.filter((i) => i.how).length})</option>}
+              {GEN_CATS.filter((c) => generic.some((i) => i.category === c)).map((c) => <option key={c} value={c}>{CAT_ES[c] ?? c}</option>)}
+            </select>
+          </div>
+          <div className="item-chips">{genHits.filter((i) => !worn.has(i.key)).slice(0, 80).map(chip)}</div>
+          {genHits.length > 80 && <div className="small muted">Mostrando 80 de {genHits.length}: escribe para afinar.</div>}
         </div>
+      )}
+    </>
+  );
+  const wornItems = items.filter((i) => worn.has(i.key));
+
+  return (
+    <div className="items">
+      <div className="items-head">
+        <b>Objetos</b>
+        <button onClick={() => setOpenGen(true)} title="Abre la lista completa para elegir sin bajar en la página">🎒 Elegir objetos…</button>
+        {own.length > 0 && <button className="ghost" onClick={equipOwn} title="Los de su misión y los que solo él puede llevar, uno por ranura">Equipar los suyos</button>}
+        <button className="ghost" onClick={() => apply([])} disabled={!worn.size}>Quitar</button>
+        {sets.map((s) => <span key={s.key} className="set-ok">✓ Conjunto: {s.name}</span>)}
+      </div>
+      {wornItems.length > 0
+        ? <div className="item-chips">{wornItems.map(chip)}</div>
+        : <div className="small muted">Sin objetos equipados.</div>}
+      {openGen && (
+        <Modal
+          title="Objetos"
+          wide
+          onClose={() => { setOpenGen(false); setHover(null); }}
+          head={<>
+            {own.length > 0 && <button className="ghost" onClick={equipOwn}>Equipar los suyos</button>}
+            <button className="ghost" onClick={() => apply([])} disabled={!worn.size}>Quitar</button>
+            {sets.map((s) => <span key={s.key} className="set-ok">✓ Conjunto: {s.name}</span>)}
+          </>}
+        >
+          {body}
+        </Modal>
       )}
       {hover && <ItemTip item={hover.item} rect={hover.rect} tree={tree} />}
     </div>

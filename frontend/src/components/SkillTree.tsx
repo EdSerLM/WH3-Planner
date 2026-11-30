@@ -3,10 +3,12 @@ import type { BuildSelection, CharacterTree, ComputeResult, SkillNode } from '..
 import { blockedBy, buyHint, decrement, fillAll, increment, isAvailable, levelOf, normalize, pointsUsed, rankOf, setRank, whyNotBuy } from '../treeLogic';
 import { MAX_RANK, isFreeLevel } from '../rankRules';
 import { SkillIcon } from './SkillIcon';
+import { Modal } from './Modal';
 import { ItemsPanel } from './ItemsPanel';
 import { spellPick } from '../spellPicks';
 import { BannerPick } from './BannerPick';
 import type { BannerOption } from '../types';
+const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 interface Props {
   /** Estandartes que puede llevar este personaje (de él o de otros del ejército) */
@@ -65,6 +67,7 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
   const innates = tree.background.filter((b) => !b.autoActive).sort((a, b) => Number(isReward(b)) - Number(isReward(a)));
   const innateValue = selection.innate === undefined ? tree.defaultInnate : selection.innate;
   const [showInnates, setShowInnates] = useState(false);
+  const [traitQ, setTraitQ] = useState('');
   // Textos de efecto de un rasgo (y uno corto para el desplegable)
   const traitLines = (b: SkillNode) => b.levels.flatMap((l) => l.effects).filter((e) => e.text).map((e) => ({ text: e.text, kind: e.kind }));
   const traitShort = (b: SkillNode) => {
@@ -156,8 +159,8 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
                   return rw ? <optgroup key="rw" label="Recompensa de victoria (campaña corta)">{opts}</optgroup> : <optgroup key="n" label="Rasgos normales">{opts}</optgroup>;
                 })}
               </select>{' '}
-              <button type="button" className="ghost small" onClick={(e) => { e.preventDefault(); setShowInnates((v) => !v); }}>
-                {showInnates ? 'Ocultar' : `Ver todos (${innates.length})`}
+              <button type="button" className="ghost small" onClick={(e) => { e.preventDefault(); setShowInnates(true); }} title="Ver todos los rasgos con sus efectos y elegir uno">
+                Ver todos ({innates.length})
               </button>
             </label>
           )}
@@ -190,32 +193,38 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
             <i className="lg bought" /> comprada <i className="lg auto" /> por rango (gratis) <i className="lg rank" /> requiere rango <i className="lg blocked" /> excluida
           </span>
         </div>
-        {innates.length > 0 && !showInnates && innateSel && (
+        {innates.length > 0 && innateSel && (
           <div className="trait-info small">
             <b>{innateSel.name}:</b> {traitLines(innateSel).map((l) => l.text).join(' · ') || 'sin efectos de juego'}
           </div>
         )}
         {showInnates && (
-          <div className="trait-list">
-            {innates.map((b) => (
-              <button
-                key={b.key}
-                type="button"
-                className={'trait-card' + (b.key === innateValue ? ' on' : '')}
-                onClick={() => onChange({ ...selection, innate: b.key })}
-                title="Elegir este rasgo"
-              >
-                <b>{isReward(b) ? '🏆 ' : ''}{b.name || b.skillKey}</b>
-                {isReward(b) && <span className="small reward-tag">Recompensa de victoria: el personaje que da la victoria corta llega con este rasgo, rango 20 y objetos raros.</span>}
-                {b.description && <span className="muted small trait-desc">{b.description}</span>}
-                <ul>
-                  {traitLines(b).map((l, i) => (
-                    <li key={i} className={l.kind}>{l.text}</li>
-                  ))}
-                </ul>
-              </button>
-            ))}
-          </div>
+          <Modal
+            title={`Rasgo innato (${innates.length})`}
+            onClose={() => setShowInnates(false)}
+            head={<input autoFocus placeholder="Buscar por nombre o efecto…" value={traitQ} onChange={(e) => setTraitQ(e.target.value)} />}
+          >
+            <div className="trait-list in-modal">
+              {innates.filter((b) => { const t = norm(traitQ.trim()); return !t || norm(b.name || b.skillKey || '').includes(t) || traitLines(b).some((l) => norm(l.text).includes(t)); }).map((b) => (
+                <button
+                  key={b.key}
+                  type="button"
+                  className={'trait-card' + (b.key === innateValue ? ' on' : '')}
+                  onClick={() => { onChange({ ...selection, innate: b.key }); setShowInnates(false); }}
+                  title="Elegir este rasgo"
+                >
+                  <b>{isReward(b) ? '🏆 ' : ''}{b.name || b.skillKey}</b>
+                  {isReward(b) && <span className="small reward-tag">Recompensa de victoria: el personaje que da la victoria corta llega con este rasgo, rango 20 y objetos raros.</span>}
+                  {b.description && <span className="muted small trait-desc">{b.description}</span>}
+                  <ul>
+                    {traitLines(b).map((l, i) => (
+                      <li key={i} className={l.kind}>{l.text}</li>
+                    ))}
+                  </ul>
+                </button>
+              ))}
+            </div>
+          </Modal>
         )}
         <ItemsPanel tree={tree} selection={selection} onChange={onChange} campaign={campaign} />
         <BannerPick options={banners} value={selection.banner} onChange={(k) => onChange({ ...selection, banner: k })} />
