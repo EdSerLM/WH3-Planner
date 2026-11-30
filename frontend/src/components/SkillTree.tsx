@@ -112,13 +112,14 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
             onChange={(e) => onChange(setRank(selection, tree, Number(e.target.value)))}
           />
           <button className="ghost" onClick={() => onChange(setRank(selection, tree, rank + 1))} disabled={rank >= MAX_RANK}>+</button>
-          <span>
-            Puntos gastados: <b>{used}</b> <span className="muted">(1 por subida de rango; 49 en rango 50)</span>
+          <span className="rank-points" title="Se gana 1 punto por cada subida de rango: 49 en rango 50">
+            Puntos <b>{used}</b><span className="muted"> / {Math.max(0, rank - 1)}</span>
           </span>
           {selection.rankOver ? <span className="bad">No cabe: necesitaría rango {selection.rankOver}</span> : null}
           <button
             className="ghost"
             disabled={fill.added === 0}
+            style={{ marginLeft: 'auto' }}
             title={
               (fill.missing > 0
                 ? `Gasta todos los puntos hasta rango ${MAX_RANK}, fila por fila de arriba abajo. No cabe todo: ${fill.missing} habilidad(es) se quedan sin comprar (quita con clic derecho y elige otras).`
@@ -127,9 +128,9 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
             }
             onClick={() => onChange(fill.sel)}
           >
-            Asignar todo
+            ✦ Asignar todo
           </button>
-          <button className="ghost" onClick={() => onChange(normalize({ ...selection, levels: {}, mount: null, rank: 1 }, tree))}>Reiniciar árbol</button>
+          <button className="ghost" onClick={() => onChange(normalize({ ...selection, levels: {}, mount: null, rank: 1 }, tree))} title="Quita todas las habilidades y la montura">↺ Reiniciar</button>
         </div>
         <div className="tree-options">
           <label>

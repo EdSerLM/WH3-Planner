@@ -499,3 +499,35 @@ select optgroup { background: #0f0b09; color: var(--gold); font-style: normal; f
 .tag.tag-char { background: rgba(200, 60, 60, .18); border-color: rgba(220, 90, 90, .55); color: #f0b0a0; cursor: help; }
 .char-duel { border-left: 3px solid rgba(220, 90, 90, .6); padding: 4px 10px; margin: 6px 0; background: rgba(200, 60, 60, .06); }
 .char-duel p { margin: 4px 0; }
+
+/* ---- Retoque estilo WH3: esquinas doradas, pestañas con filo de oro y rombos en los títulos ---- */
+/* Esquinas en L doradas en los paneles grandes (como los marcos del juego) */
+section.left, aside.right > div, .army-col, .setup, .char-card-box { position: relative; }
+section.left::after, aside.right > div::after, .army-col::after, .setup::after, .char-card-box::after {
+  content: ''; position: absolute; inset: 3px; pointer-events: none;
+  --c: rgba(212, 174, 92, 0.75); --l: 14px; --w: 2px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / var(--w) var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--w) var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--l) no-repeat;
+}
+/* Rombo antes de cada título de sección */
+h3::before { content: '◆'; font-size: 0.6em; color: var(--gold); -webkit-text-fill-color: var(--gold); text-shadow: 0 0 6px rgba(212, 174, 92, 0.5); }
+/* Pestañas: filo dorado arriba en la activa y brillo al pasar */
+.page-tabs button { position: relative; border-color: #4a3a26; }
+.page-tabs button::before { content: ''; position: absolute; left: 8px; right: 8px; top: 0; height: 2px; background: transparent; transition: background 0.15s; }
+.page-tabs button:hover:not(.active)::before { background: linear-gradient(90deg, transparent, var(--gold-dim), transparent); }
+.page-tabs button.active::before { background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); box-shadow: 0 0 8px rgba(240, 211, 145, 0.6); }
+.page-tabs button.active { border-color: var(--gold); border-bottom-color: transparent; }
+/* Botones de la barra superior: placa con borde de oro */
+header > div > button:not(.ghost), header .actions button:not(.ghost) { border-color: var(--gold-dim); }
+header button:not(.ghost):hover:not(:disabled) { border-color: var(--gold-hi); }
+header h1 { letter-spacing: 3px; }
+/* Ventanas (rasgos, objetos, roster): mismo marco que los paneles */
+.roster-box { box-shadow: inset 0 0 0 1px #5b4527, inset 0 0 0 2px #120d0a, 0 10px 40px rgba(0, 0, 0, 0.8); border: 1px solid var(--gold-dim); }
+.active-abilities { padding: 10px 12px; }

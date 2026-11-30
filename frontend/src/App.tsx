@@ -595,15 +595,15 @@ export default function App() {
         </button>
         <button className={page === 'dps' ? 'active' : ''} onClick={() => setPage('dps')}>
           <span className="pt-title"><GameIcon path="skills/battle_damage" emoji="📊" size={20} /> DPS</span>
-          <span className="pt-sub">tus unidades contra cada objetivo</span>
+          <span className="pt-sub">contra cada objetivo</span>
         </button>
         <button className={page === 'compare' ? 'active' : ''} onClick={() => setPage('compare')}>
           <span className="pt-title"><GameIcon path="skills/character_attack" emoji="⚖️" size={20} /> Comparar</span>
-          <span className="pt-sub">unidades lado a lado</span>
+          <span className="pt-sub">lado a lado</span>
         </button>
         <button className={page === 'spells' ? 'active' : ''} onClick={() => setPage('spells')}>
           <span className="pt-title"><GameIcon path="skills/battle_magic" emoji="📖" size={20} /> Hechizos</span>
-          <span className="pt-sub">cada saber, normal y sobrecargado</span>
+          <span className="pt-sub">normal y sobrecargado</span>
         </button>
       </nav>
 
@@ -776,7 +776,7 @@ export default function App() {
             <>
               <div className="char-card-box">
                 {sideCard ? (
-                  <UnitCard card={sideCard} labels={labels} selfAbilities={selfAbilities(sideCard)} onToggleAbility={toggleAbility} />
+                  <UnitCard card={sideCard} labels={labels} selfAbilities={selfAbilities(sideCard)} onToggleAbility={toggleAbility} hideNotes={page === 'chars'} />
                 ) : (
                   <p className="muted small">
                     {sideSel ? 'Calculando tarjeta…' : `Elige un ${sideKind === 'lord' ? 'señor' : 'héroe'} para ver su tarjeta aquí.`}

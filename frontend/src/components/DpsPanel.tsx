@@ -382,7 +382,7 @@ export function DpsPanel({ army, cards, units, ownName, campaign }: Props) {
           {attCard.art ? <img className="dps-art big" src={`/units/${attCard.art}.png`} alt="" /> : null}
           <div>
             <b>{attCard.name}</b>
-            <div className="small muted">{attCard.caste}{attCard.models ? ` · ${attCard.models} modelos` : ''} · con tus bufos</div>
+            <div className="small muted">{[attCard.caste, attCard.models ? `${attCard.models} modelo${attCard.models === 1 ? '' : 's'}` : '', 'con tus bufos'].filter(Boolean).join(' · ')}</div>
             {mode === 'ranged' ? (
               <div className="small">
                 {attCard.stats.missileDmg.final > 0 ? (

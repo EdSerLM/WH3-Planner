@@ -14,6 +14,8 @@ interface Props {
   /** Activables que solo afectan a este personaje (se encienden aquí) */
   selfAbilities?: AbilityState[];
   onToggleAbility?: (a: AbilityState) => void;
+  /** No repetir los avisos del build (ya salen junto al árbol) */
+  hideNotes?: boolean;
 }
 
 // Stats que se muestran siempre; el resto solo si tienen valor o cambian
@@ -137,7 +139,7 @@ function BarrierLine({ card }: { card: ComputedCard }) {
   );
 }
 
-export function UnitCard({ card, labels, onSelect, selected, selfAbilities = [], onToggleAbility }: Props) {
+export function UnitCard({ card, labels, onSelect, selected, selfAbilities = [], onToggleAbility, hideNotes }: Props) {
   const [open, setOpen] = useState<StatKey | null>(null);
   const [adv, setAdv] = useState<boolean>(() => { try { return localStorage.getItem(ADV_KEY) === '1'; } catch { return false; } });
   const toggleAdv = () => { const v = !adv; setAdv(v); try { localStorage.setItem(ADV_KEY, v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
@@ -239,7 +241,7 @@ export function UnitCard({ card, labels, onSelect, selected, selfAbilities = [],
           ))}
         </div>
       )}
-      {card.notes.length > 0 && <div className="warn small">{card.notes.join(' · ')}</div>}
+      {!hideNotes && card.notes.length > 0 && <div className="warn small">{card.notes.join(' · ')}</div>}
     </div>
   );
 }

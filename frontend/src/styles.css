@@ -984,3 +984,14 @@ details.ci-block > summary.ci-title, .ip-history > summary { cursor: pointer; }
 .trait-list.in-modal { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .chip.chip-battle { background: rgba(120, 140, 200, .18); border-color: rgba(140, 160, 220, .5); color: #b9c6ef; }
 .gain-line { margin: 4px 0; }
+/* Barra del árbol: rango, puntos y acciones en una línea; selectores sin estirarse */
+.rank-points { white-space: nowrap; }
+.tree-options select { max-width: 340px; }
+.tree-options { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+/* El fondo cubre toda la ventana aunque la página sea corta */
+html { background: #0d0a09; min-height: 100%; }
+body { min-height: 100vh; }
+@media (max-width: 700px) {
+  nav.tabs.sub { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  nav.tabs.sub button { flex: 1 1 auto; font-size: 13px; padding: 6px 8px; }
+}
