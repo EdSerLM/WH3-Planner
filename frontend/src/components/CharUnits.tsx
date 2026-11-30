@@ -29,6 +29,9 @@ interface Props {
   tree: CharacterTree;
   selection: BuildSelection;
   onChange: (sel: BuildSelection) => void;
+  /** Mostrar los Regimientos de Renombre */
+  showRoR: boolean;
+  onShowRoR: (v: boolean) => void;
 }
 
 /** Color de cada fila del árbol (por su nombre): campaña, únicas, bufos al ejército… */
@@ -43,7 +46,7 @@ function rowClass(label: string): string {
 }
 
 /** Debajo del árbol: las unidades del roster que reciben bufos de este señor o héroe con lo que lleva comprado. */
-export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNames, character, kind, tree, selection, onChange }: Props) {
+export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNames, character, kind, tree, selection, onChange, showRoR, onShowRoR }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   // Ver por unidad (tarjetas con cuántas habilidades reciben) o por habilidad (a quién afecta cada una)
   const [view, setView] = useState<'units' | 'skills'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'units' ? 'units' : 'skills'; } catch { return 'skills'; } });
@@ -54,7 +57,7 @@ export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNam
     if (!units.length) { setPotential({}); return; }
     api.charPotential(character, kind, units.map((u) => u.card)).then(setPotential).catch(() => setPotential({}));
   }, [character, kind, units]);
-  // Misma fórmula de fuerza que Ejército y tarjetas: cuánto la sube todo su árbol y su puesto en su especialidad
+  // Misma fórmula de fuerza que Ejército: cuánto la sube todo su árbol y su puesto en su especialidad
   const gain = useCharGain(character, kind, units);
   const suffix = ` (${owner})`;
   // Solo lo que dan las habilidades del árbol todo el tiempo: las auras y habilidades de batalla dependen de la batalla
@@ -139,6 +142,9 @@ export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNam
               <button type="button" className={view === 'skills' ? 'on' : ''} onClick={() => setView('skills')}>Por habilidad</button>
               <button type="button" className={view === 'units' ? 'on' : ''} onClick={() => setView('units')}>Por unidad</button>
             </span>
+            <label title="Mostrar u ocultar los Regimientos de Renombre aquí y en «Sus habilidades potencian más a»">
+              <input type="checkbox" checked={showRoR} onChange={(e) => onShowRoR(e.target.checked)} /> 🏅 Regimientos de Renombre
+            </label>
           </div>
           {armyWide.size > 0 && view === 'units' && (
             <p className="small army-wide">
@@ -182,7 +188,7 @@ export function CharUnits({ owner, units, rosterCards, buffs, labels, abilityNam
       {sel && (
         <div className="tech-unit-detail">
           {selected && gain.get(selected) && (() => { const g = gain.get(selected)!; return (
-            <p className="small gain-line" title="Misma fórmula que en Ejército y tarjetas: DPS de la unidad completa contra infantería (defensa 30, armadura 50). Con todo el árbol del personaje al máximo; sin auras ni habilidades activas, que dependen de la batalla">
+            <p className="small gain-line" title="Misma fórmula que en Ejército: DPS de la unidad completa contra infantería (defensa 30, armadura 50). Con todo el árbol del personaje al máximo; sin auras ni habilidades activas, que dependen de la batalla">
               💪 Con todo su árbol: <b className="gold">{fmtX(g.x)}</b> de {g.metric}
               {g.of > 1 ? <> · {g.role}: <b>{g.posBefore}.ª → {g.posAfter}.ª</b> más fuerte de {g.of}</> : null}
             </p>); })()}

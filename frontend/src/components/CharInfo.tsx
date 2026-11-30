@@ -26,7 +26,7 @@ export function CharInfo({ character, kind, units, history, howToPlay, factionNa
     if (!units.length) { setPotential({}); return; }
     api.charPotential(character, kind, units.map((u) => u.card)).then(setPotential).catch(() => setPotential({}));
   }, [character, kind, units]);
-  // Las que más fuerza ganan con todo su árbol (misma fórmula que Ejército y tarjetas; sin auras ni activas)
+  // Las que más fuerza ganan con todo su árbol (misma fórmula que Ejército; sin auras ni activas)
   const gain = useCharGain(character, kind, units);
   const top = useMemo(() => {
     const n = (c: string) => new Set([...(potential[c]?.now ?? []), ...(potential[c]?.r7 ?? [])]).size;
@@ -42,7 +42,7 @@ export function CharInfo({ character, kind, units, history, howToPlay, factionNa
     <div className="char-info">
       {top.list.length > 0 && (
         <div className="ci-block">
-          <div className="ci-title" title="Cuánto sube su fuerza (DPS contra infantería) con todo su árbol al máximo, sin auras ni habilidades activas: la misma fórmula de Ejército y tarjetas. 1.ª/6 = la más fuerte de su especialidad con esos bufos">Sus habilidades potencian más a</div>
+          <div className="ci-title" title="Cuánto sube su fuerza (DPS contra infantería) con todo su árbol al máximo, sin auras ni habilidades activas: la misma fórmula de Ejército. 1.ª/6 = la más fuerte de su especialidad con esos bufos">Sus habilidades potencian más a</div>
           {top.flat ? (
             <p className="small muted">Sus habilidades suben a todo el ejército por igual ({fmtX(top.list[0].g.x)}).</p>
           ) : (

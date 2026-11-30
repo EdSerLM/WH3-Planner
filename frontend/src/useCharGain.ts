@@ -12,7 +12,7 @@ export interface CharGain {
 
 /**
  * Lo que todo el árbol de un personaje le sube a cada unidad (rango 9, sin auras ni activas), con la misma fórmula de
- * fuerza que Ejército y tarjetas: DPS contra un objetivo de referencia, y su puesto entre las de su especialidad.
+ * fuerza que Ejército: DPS contra un objetivo de referencia, y su puesto entre las de su especialidad.
  */
 export function useCharGain(character: string, kind: 'lord' | 'hero', units: UnitData[], target: TargetKey = 'inf') {
   const [cards, setCards] = useState<Record<string, ComputedCard>>({});

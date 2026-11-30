@@ -1,6 +1,6 @@
 import type { ComputedCard, StatKey, UnitData } from './types';
 
-/** Fuerza de una unidad contra un objetivo de referencia (la misma fórmula en Ejército y tarjetas y en el árbol del personaje) */
+/** Fuerza de una unidad contra un objetivo de referencia (la misma fórmula en Ejército y en el árbol del personaje) */
 /** Objetivos de referencia para comparar unidades: la bonificación contra grandes o contra infantería cuenta según el objetivo */
 export const TARGETS = {
   inf: { label: 'Infantería (defensa 30, armadura 50)', md: 30, armour: 50, large: false },

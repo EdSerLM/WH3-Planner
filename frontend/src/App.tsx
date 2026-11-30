@@ -25,6 +25,7 @@ import type { SharedList } from './share';
 import { SpellViewer } from './components/SpellViewer';
 import { UnitCompare } from './components/UnitCompare';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { isRoR } from './unitGroups';
 import { emptyBuild } from './treeLogic';
 import { campaignForLord, campaignUnits } from './campaign';
 import { CampaignStart } from './components/CampaignStart';
@@ -399,6 +400,10 @@ export default function App() {
     const allowed = campaignUnits(campaigns.find((c) => c.key === army.campaign));
     return allowed ? units.filter((u) => allowed.has(u.card)) : units;
   }, [units, campaigns, army.campaign]);
+  // En el árbol del personaje: mostrar o no los Regimientos de Renombre (se recuerda)
+  const [charRoR, setCharRoR] = useState(() => { try { return localStorage.getItem('wh3-planner:char-ror') !== '0'; } catch { return true; } });
+  useEffect(() => { try { localStorage.setItem('wh3-planner:char-ror', charRoR ? '1' : '0'); } catch { /* sin almacenamiento */ } }, [charRoR]);
+  const charUnits = useMemo(() => (charRoR ? rosterUnits : rosterUnits.filter((u) => !isRoR(u))), [rosterUnits, charRoR]);
 
   // Se enciende por personaje ("habilidad@personaje"): la misma habilidad puede estar en el árbol del señor y de un héroe
   const toggleAbility = (ab: AbilityState) =>
@@ -579,7 +584,7 @@ export default function App() {
           <span className="pt-sub">{mechChars.length ? mechTabLabel(mechChars.flatMap((m) => m.sets), army.campaign) : 'tu señor no tiene'}</span>
         </button>
         <button className={page === 'army' ? 'active' : ''} onClick={() => setPage('army')}>
-          <span className="pt-title"><GameIcon path="skills/campaign_army" emoji="⚔️" size={20} /> Ejército y tarjetas</span>
+          <span className="pt-title"><GameIcon path="skills/campaign_army" emoji="⚔️" size={20} /> Ejército</span>
           <span className="pt-sub">{usedSlots} / 20 · {army.units.reduce((n, u) => n + u.count, 0)} unidades</span>
         </button>
         <button className={page === 'dps' ? 'active' : ''} onClick={() => setPage('dps')}>
@@ -702,7 +707,7 @@ export default function App() {
               </>
             )}
             {currentSel && currentTree && (
-              <CharInfo character={currentSel.character} kind={tab === 'lord' ? 'lord' : 'hero'} units={rosterUnits} history={currentTree.history}
+              <CharInfo character={currentSel.character} kind={tab === 'lord' ? 'lord' : 'hero'} units={charUnits} history={currentTree.history}
                 howToPlay={tab === 'lord' ? campaigns.find((c) => c.key === army.campaign)?.howToPlay : undefined}
                 factionName={campaigns.find((c) => c.key === army.campaign)?.name} />
             )}
@@ -745,7 +750,7 @@ export default function App() {
               )}
               {/* Debajo del árbol, los dones (Daniel), los hechizos y las mecánicas: a qué unidades llega lo elegido */}
               {leftView !== 'summary' && (
-                <CharUnits owner={currentTree.name} units={rosterUnits} rosterCards={rosterCards} buffs={rosterBuffs} labels={labels}
+                <CharUnits owner={currentTree.name} units={charUnits} showRoR={charRoR} onShowRoR={setCharRoR} rosterCards={rosterCards} buffs={rosterBuffs} labels={labels}
                   abilityNames={(result?.abilities ?? []).filter((a) => a.owner === currentTree.name).map((a) => a.name)}
                   character={currentSel.character} kind={tab === 'lord' ? 'lord' : 'hero'}
                   tree={currentTree} selection={currentSel} onChange={updateSelection} />
