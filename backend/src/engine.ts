@@ -275,14 +275,16 @@ function abilityMods(a: AbilityInfo, effects: { effect: ParsedEffect; skill: str
   if (!mods.length) return {};
   const r1 = (x: number) => Math.round(x * 10) / 10;
   const final: NonNullable<AbilityState['final']> = {};
-  if (a.mana !== undefined) final.mana = Math.max(0, r1(a.mana * (1 + manaPct / 100) + mana));
+  // Como el juego: primero el porcentaje, luego los puntos fijos, y se redondea a entero (Resurrección mejorada de
+  // Teclis: 18 × 0.85 − 6 = 9.3 → 9, confirmado en partida)
+  if (a.mana !== undefined) final.mana = Math.max(0, Math.round(a.mana * (1 + manaPct / 100) + mana));
   if (a.cooldown) final.cooldown = r1(a.cooldown * (1 + cdPct / 100));
   if (a.duration > 0) final.duration = r1(a.duration * (1 + durPct / 100));
   if (a.range) final.range = r1(a.range * (1 + rangePct / 100));
   if (uses) final.uses = uses;
   return {
     final, mods,
-    overcast: over ? { name: over.name, unlocked, mana: over.mana, finalMana: over.mana !== undefined ? Math.max(0, r1(over.mana * (1 + overManaPct / 100) + overMana)) : undefined } : undefined,
+    overcast: over ? { name: over.name, unlocked, mana: over.mana, finalMana: over.mana !== undefined ? Math.max(0, Math.round(over.mana * (1 + overManaPct / 100) + overMana)) : undefined } : undefined,
   };
 }
 
