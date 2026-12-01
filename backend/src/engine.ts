@@ -91,11 +91,13 @@ export function resolveBuild(sel: BuildSelection): ResolvedBuild | null {
   const rank = Math.min(MAX_RANK, rankNeeded);
   if (rankNeeded > MAX_RANK) warnings.push(`El build no cabe: necesitaría rango ${rankNeeded} (máximo ${MAX_RANK})`);
 
-  const innate = sel.innate === undefined ? tree.defaultInnate : sel.innate;
+  // Ejemplar de la Torre Blanca: el script del juego le quita TODOS los rasgos de fondo (innato incluido) y le pone los suyos
+  const exemplar = (sel.items ?? []).some((k) => k.startsWith('exemplar:'));
+  const innate = exemplar ? null : sel.innate === undefined ? tree.defaultInnate : sel.innate;
   for (const node of all) {
     if (node.background) {
       // Rasgos de fondo: ocultos siempre; del pool de innatos solo el elegido. No gastan puntos.
-      if (node.autoActive || node.key === innate) levels.set(node.key, node.levels.length);
+      if (!exemplar && (node.autoActive || node.key === innate)) levels.set(node.key, node.levels.length);
       continue;
     }
     const bought = Math.min(sel.levels[node.key] ?? 0, node.levels.length);

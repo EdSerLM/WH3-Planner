@@ -65,7 +65,9 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
   // Rasgos de recompensa de victoria (parche 9.0.5): el personaje que da la victoria corta llega con uno de estos
   const isReward = (b: { skillKey?: string; key: string }) => /unique_reward/.test(b.skillKey ?? b.key);
   const innates = tree.background.filter((b) => !b.autoActive).sort((a, b) => Number(isReward(b)) - Number(isReward(a)));
-  const innateValue = selection.innate === undefined ? tree.defaultInnate : selection.innate;
+  // Ejemplar de la Torre Blanca: el juego le quita el rasgo innato (y los demás de fondo) al invocarlo
+  const exemplar = (selection.items ?? []).some((k) => k.startsWith('exemplar:'));
+  const innateValue = exemplar ? null : selection.innate === undefined ? tree.defaultInnate : selection.innate;
   const [showInnates, setShowInnates] = useState(false);
   const [traitQ, setTraitQ] = useState('');
   // Textos de efecto de un rasgo (y uno corto para el desplegable)
@@ -147,7 +149,7 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
           {innates.length > 0 && (
             <label title="En el juego cada personaje recibe un rasgo innato (al azar para los genéricos; fijo para muchos legendarios).">
               Rasgo innato:{' '}
-              <select value={innateValue ?? ''} onChange={(e) => onChange({ ...selection, innate: e.target.value || null })}>
+              <select value={innateValue ?? ''} disabled={exemplar} title={exemplar ? 'Ejemplar de la Torre Blanca: al invocarlo, el juego le quita el rasgo innato y le pone sus 2 rasgos propios' : undefined} onChange={(e) => onChange({ ...selection, innate: e.target.value || null })}>
                 <option value="">Ninguno / no sé</option>
                 {[true, false].map((rw) => {
                   const list = innates.filter((b) => isReward(b) === rw).sort((a, b) => (a.influence ?? 0) - (b.influence ?? 0));
@@ -160,7 +162,8 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
                   return rw ? <optgroup key="rw" label="Recompensa de victoria (campaña corta)">{opts}</optgroup> : <optgroup key="n" label="Rasgos normales">{opts}</optgroup>;
                 })}
               </select>{' '}
-              <button type="button" className="ghost small" onClick={(e) => { e.preventDefault(); setShowInnates(true); }} title="Ver todos los rasgos con sus efectos y elegir uno">
+              {exemplar && <span className="small muted"> 🏛️ Ejemplar: sin rasgo innato (el juego se lo quita)</span>}
+              <button type="button" className="ghost small" disabled={exemplar} onClick={(e) => { e.preventDefault(); setShowInnates(true); }} title="Ver todos los rasgos con sus efectos y elegir uno">
                 Ver todos ({innates.length})
               </button>
             </label>
