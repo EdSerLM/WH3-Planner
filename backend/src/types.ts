@@ -348,6 +348,8 @@ export interface BannerInfo {
   unitList?: number;
   /** Estandarte mágico de botín: puede haber varias copias */
   loot?: boolean;
+  /** Cómo se consigue (runas de la forja de los Enanos): «⚒️ Forja rúnica de los Enanos · 300 de Oro del juramento · …» */
+  how?: string;
 }
 
 export interface CharacterTree extends CharacterSummary {

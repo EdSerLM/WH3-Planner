@@ -686,7 +686,7 @@ export function compute(req: ComputeRequest): ComputeResult {
   }
   // Estandartes mágicos de botín de la facción del ejército (en el juego se reparten desde el inventario de la facción)
   const armyFaction = builds[0]?.tree.faction;
-  if (armyFaction) for (const info of lootBanners(armyFaction, req.campaign)) if (!bannerAvail.has(info.key)) bannerAvail.set(info.key, { info, from: 'Botín' });
+  if (armyFaction) for (const info of lootBanners(armyFaction, req.campaign)) if (!bannerAvail.has(info.key)) bannerAvail.set(info.key, { info, from: info.how ? info.how.replace(' de los Enanos', '').split(' · ').slice(0, 2).join(' · ') : 'Botín' });
   const bannerOptions: Record<string, BannerOption[]> = {};
   const bannerFits = (info: BannerInfo, unitKeys: (string | undefined)[]) => info.unitList === undefined || unitKeys.some((k) => !!k && unitInList(info.unitList!, k));
   const optionsFor = (id: string, unitKeys: (string | undefined)[]) => {

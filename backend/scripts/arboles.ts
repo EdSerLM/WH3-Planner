@@ -1060,6 +1060,15 @@ export function buildAllSkills(T: Tables, sp: Map<string, string>) {
   const mech: { sets: Row[]; who: (sub: string, type: string, scs: string[]) => boolean }[] = [];
   const isLord = (t: string) => t === 'general';
 
+  // Forja de Thorek: los artefactos 1-5 dan bonos a toda la facción (los 6-8 son runas personales: van como objetos)
+  {
+    const arts = T['rituals_tables'].filter((r) => /^wh2_dlc17_dwf_ritual_thorek_artifact_[1-5]$/.test(r.key))
+      .sort((a, b) => String(a.key).localeCompare(String(b.key))).map((r) => ritualItem(r));
+    if (arts.length) mech.push({
+      who: (_s, t, scs) => isLord(t) && scs.includes('wh_main_sc_dwf_dwarfs'),
+      sets: [{ k: 'mech:thorek_artifacts', cat: 'THOREK_ARTIFACTS', fac: 'wh2_dlc17_dwf_thorek_ironbrow', n: 'Forja de Thorek: artefactos', max: 0, items: arts }],
+    });
+  }
   // Capa de Cráneos y Trono de Cráneos (Despojacráneos, Khorne)
   {
     const cloak = ritualsOf(['CLOAK_OF_SKULLS']).map((r) => {

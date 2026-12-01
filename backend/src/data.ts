@@ -676,7 +676,7 @@ export function lootBanners(faction: string, campaign?: string): BannerInfo[] {
   const hit = lootBannerCache.get(ck);
   if (hit) return hit;
   const out: BannerInfo[] = [];
-  for (const l of gameFile?.lootBanners ?? []) {
+  for (const l of (gameFile?.lootBanners ?? []) as { k: string; fs?: string; how?: string }[]) {
     if (l.fs) {
       const fs = gameFile!.factionSets?.[l.fs];
       if (fs && !fs.sc.includes(faction) && !(campaign && fs.f?.includes(campaign))) continue;
@@ -684,7 +684,8 @@ export function lootBanners(faction: string, campaign?: string): BannerInfo[] {
     }
     const x = gameFile!.banners?.[l.k];
     if (!x) continue;
-    out.push({ key: l.k, name: x.n, description: x.d, effects: gameEffects(x.e), unitList: x.ul, loot: true });
+    const how = l.how && (!l.how.startsWith('⚒️') || faction === 'wh_main_sc_dwf_dwarfs') ? l.how : undefined;
+    out.push({ key: l.k, name: x.n, description: x.d, effects: gameEffects(x.e), unitList: x.ul, loot: true, ...(how ? { how } : {}) });
   }
   out.sort((a, b) => a.name.localeCompare(b.name, 'es'));
   lootBannerCache.set(ck, out);
