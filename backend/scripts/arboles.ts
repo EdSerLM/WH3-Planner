@@ -1394,6 +1394,8 @@ export function buildAllSkills(T: Tables, sp: Map<string, string>) {
         const traits = [1, 2].map((i) => `wh3_dlc27_trait_hef_white_tower_summon_mage_${lore}_${i}`);
         // Sin el efecto oculto que sube el máximo de magos (ya lo dice el secreto)
         const e = traits.flatMap((tl) => effRows(traitEff.get(tl) ?? [], 'effect')).filter((r) => !/_hidden$/.test(String(r.k)));
+        // Efectos de batalla que el juego no conecta a nada (sin bonus_value en ninguna tabla): solo texto, y se avisa
+        for (const r of e as { k: string; d?: string; s?: { kind?: string } }[]) if (/_effect_battle_/.test(r.k) && r.s?.kind === 'campaign' && r.d) r.d += ' — ojo: en los datos del juego este efecto no está conectado a ninguna unidad, así que probablemente no hace nada';
         if (!sub || !e.length) continue;
         const names = traits.map((tl) => L(`character_trait_levels_onscreen_name_${tl}`) ?? pretty(tl));
         mech.push({
