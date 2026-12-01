@@ -106,7 +106,8 @@ interface Props {
   onEditChar: (tab: 'lord' | number) => void;
 }
 
-type Focus = { kind: 'unit'; card: string } | { kind: 'char'; id: string } | null;
+/** gi = posición del grupo en el ejército: la misma unidad puede venir en varios grupos (rangos o estandartes distintos, p. ej. de una partida) */
+type Focus = { kind: 'unit'; card: string; gi?: number } | { kind: 'char'; id: string } | null;
 
 /**
  * Cuánto mejoran tus bufos (señor, héroes, tecnologías) a una unidad: suma de los % que suben sus stats
@@ -237,21 +238,29 @@ export function ArmySetup({ units, army, usedSlots, buffs, rosterCards, cards, c
     return [...m.entries()].sort((a, b) => groupIndex(a[0]) - groupIndex(b[0]));
   }, [units, q, showRoR, showMA, onlyBuffed, buffs, allowed, sortBy, gains]);
 
-  const add = (card: string) => {
+  // Cada operación toca UN grupo (por su posición): una misma unidad puede estar en varios grupos con rango, estandarte o
+  // mejoras distintos (las partidas importadas vienen así), y cambiarlos todos a la vez duplicaba unidades
+  const plain = (a: ArmyUnitSelection) => !a.rank && !a.rank7 && !a.banner && !(a.upgrades?.length);
+  const add = (card: string, gi?: number) => {
     if (usedSlots >= 20) return;
-    const ex = army.find((a) => a.card === card);
-    onChange(ex ? army.map((a) => (a.card === card ? { ...a, count: a.count + 1 } : a)) : [...army, { card, count: 1 }]);
+    const at = gi ?? army.findIndex((a) => a.card === card && plain(a));
+    onChange(at >= 0 && army[at]?.card === card ? army.map((a, i) => (i === at ? { ...a, count: a.count + 1 } : a)) : [...army, { card, count: 1 }]);
   };
-  const removeOne = (card: string) =>
-    onChange(army.flatMap((a) => (a.card !== card ? [a] : a.count > 1 ? [{ ...a, count: a.count - 1 }] : [])));
-  const removeAll = (card: string) => onChange(army.filter((a) => a.card !== card));
-  const setRank = (card: string, rank: number) => onChange(army.map((a) => (a.card === card ? { ...a, rank7: undefined, rank } : a)));
+  /** Quita una: del grupo indicado, o del último grupo con esa unidad */
+  const removeOne = (card: string, gi?: number) => {
+    let at = gi ?? -1;
+    if (at < 0) for (let i = army.length - 1; i >= 0; i--) if (army[i].card === card) { at = i; break; }
+    if (at < 0) return;
+    onChange(army.flatMap((a, i) => (i !== at ? [a] : a.count > 1 ? [{ ...a, count: a.count - 1 }] : [])));
+  };
+  const removeGroup = (gi: number) => onChange(army.filter((_, i) => i !== gi));
+  const setRank = (gi: number, rank: number) => onChange(army.map((a, i) => (i === gi ? { ...a, rank7: undefined, rank } : a)));
   const setAllRanks = (rank: number) => onChange(army.map((a) => ({ ...a, rank7: undefined, rank })));
   /** Mejora de unidad de un grupo (los aspectos de Dríades/Árboles se excluyen entre sí; en lo demás, una por categoría) */
   const upgradeGroup = (cat: string) => (cat.endsWith('_aspect') ? 'aspect' : cat);
-  const setUpgrade = (card: string, group: string, key: string) => onChange(army.map((a) => {
-    if (a.card !== card) return a;
-    const opts = byCard.get(card)?.upgrades ?? [];
+  const setUpgrade = (gi: number, group: string, key: string) => onChange(army.map((a, i) => {
+    if (i !== gi) return a;
+    const opts = byCard.get(a.card)?.upgrades ?? [];
     const keep = (a.upgrades ?? []).filter((k) => upgradeGroup(opts.find((o) => o.key === k)?.category ?? '') !== group);
     return { ...a, upgrades: key ? [...keep, key] : keep };
   }));
@@ -260,13 +269,14 @@ export function ArmySetup({ units, army, usedSlots, buffs, rosterCards, cards, c
   const unitCard = (id: string) => cards.find((c) => c.kind === 'unit' && c.id === id);
   const cost = army.reduce((s, a) => s + (byCard.get(a.card)?.cost ?? 0) * a.count, 0);
   // Cartas del ejército: una por unidad (como en el juego), en orden de tipo
-  const strip = [...army]
-    .sort((a, b) => groupIndex(byCard.get(a.card)?.group) - groupIndex(byCard.get(b.card)?.group) || (byCard.get(a.card)?.tier ?? 0) - (byCard.get(b.card)?.tier ?? 0))
-    .flatMap((a) => Array.from({ length: a.count }, (_, i) => ({ sel: a, i })));
+  const strip = army.map((a, gi) => ({ a, gi }))
+    .sort((x, y) => groupIndex(byCard.get(x.a.card)?.group) - groupIndex(byCard.get(y.a.card)?.group) || (byCard.get(x.a.card)?.tier ?? 0) - (byCard.get(y.a.card)?.tier ?? 0) || x.gi - y.gi)
+    .flatMap(({ a, gi }) => Array.from({ length: a.count }, (_, i) => ({ sel: a, gi, i })));
   const empty = Math.max(0, 20 - usedSlots);
 
   const focus = hover ?? selected;
-  const selUnit = selected?.kind === 'unit' ? army.find((a) => a.card === selected.card) : undefined;
+  const selGi = selected?.kind === 'unit' ? (selected.gi !== undefined && army[selected.gi]?.card === selected.card ? selected.gi : army.findIndex((a) => a.card === selected.card)) : -1;
+  const selUnit = selGi >= 0 ? army[selGi] : undefined;
 
   return (
     <div className="setup">
@@ -308,19 +318,19 @@ export function ArmySetup({ units, army, usedSlots, buffs, rosterCards, cards, c
             <AttrIcons attrs={c.attributes} />
           </button>
         ))}
-        {strip.map(({ sel, i }) => {
+        {strip.map(({ sel, gi, i }) => {
           const u = byCard.get(sel.card);
           const g = u?.group ?? '';
           const r = unitRank(sel);
           return (
             <button
-              key={sel.card + i}
-              className={'utile ' + (GROUP_CLASS[g] ?? '') + (u?.art ? ' has-art' : '') + (selected?.kind === 'unit' && selected.card === sel.card ? ' sel' : '') + (isRoR(u) ? ' is-ror' : '') + (isMA(u) ? ' is-ma' : '')}
+              key={gi + '-' + i}
+              className={'utile ' + (GROUP_CLASS[g] ?? '') + (u?.art ? ' has-art' : '') + (selGi === gi ? ' sel' : '') + (isRoR(u) ? ' is-ror' : '') + (isMA(u) ? ' is-ma' : '')}
               style={artStyle(u)}
               onMouseEnter={() => setHover({ kind: 'unit', card: sel.card })}
               onMouseLeave={() => setHover(null)}
-              onClick={() => setSelected({ kind: 'unit', card: sel.card })}
-              onContextMenu={(e) => { e.preventDefault(); removeOne(sel.card); }}
+              onClick={() => setSelected({ kind: 'unit', card: sel.card, gi })}
+              onContextMenu={(e) => { e.preventDefault(); removeOne(sel.card, gi); }}
               title={`${u?.name ?? sel.card}\nClic: ver y cambiar rango · clic derecho: quitar`}
             >
               <span className="ut-cost"><Tier t={u?.tier} />{u?.cost ?? ''}</span>
@@ -345,13 +355,13 @@ export function ArmySetup({ units, army, usedSlots, buffs, rosterCards, cards, c
         <div className="strip-tools">
           <b>{byCard.get(selUnit.card)?.name}</b>
           <span className="counter">
-            <button onClick={() => removeOne(selUnit.card)}>−</button>
+            <button onClick={() => removeOne(selUnit.card, selGi)}>−</button>
             <b>{selUnit.count}</b>
-            <button onClick={() => add(selUnit.card)} disabled={usedSlots >= 20}>+</button>
+            <button onClick={() => add(selUnit.card, selGi)} disabled={usedSlots >= 20}>+</button>
           </span>
           <label title="Rango de veteranía: activa los bufos de rango 7+ y los que crecen por rango">
             Rango{' '}
-            <select value={unitRank(selUnit)} onChange={(e) => setRank(selUnit.card, Number(e.target.value))}>
+            <select value={unitRank(selUnit)} onChange={(e) => setRank(selGi, Number(e.target.value))}>
               {RANKS.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </label>
@@ -365,7 +375,7 @@ export function ArmySetup({ units, army, usedSlots, buffs, rosterCards, cards, c
               return (
                 <label key={g} className="upg-pick" title="Mejora de unidad comprada en campaña">
                   {label}{' '}
-                  <select value={cur} onChange={(e) => setUpgrade(selUnit.card, g, e.target.value)}>
+                  <select value={cur} onChange={(e) => setUpgrade(selGi, g, e.target.value)}>
                     <option value="">—</option>
                     {opts.filter((o) => upgradeGroup(o.category) === g).map((o) => (
                       <option key={o.key} value={o.key} title={o.texts.join('\n')}>{o.name}</option>
@@ -376,8 +386,8 @@ export function ArmySetup({ units, army, usedSlots, buffs, rosterCards, cards, c
             });
           })()}
           <BannerPick compact options={bannerOptions?.[selUnit.card]} value={selUnit.banner}
-            onChange={(k) => onChange(army.map((a) => (a.card === selUnit.card ? { ...a, banner: k } : k && a.banner === k ? { ...a, banner: null } : a)))} />
-          <button className="ghost danger" onClick={() => { removeAll(selUnit.card); setSelected(null); }}>Quitar todas</button>
+            onChange={(k) => onChange(army.map((a, i) => (i === selGi ? { ...a, banner: k } : k && a.banner === k ? { ...a, banner: null } : a)))} />
+          <button className="ghost danger" onClick={() => { removeGroup(selGi); setSelected(null); }} title="Quita todas las de este grupo (mismo rango y estandarte)">Quitar todas</button>
           {campaign && byCard.get(selUnit.card) && allowed && !allowed.has(selUnit.card) && (
             <span className="camp-warn">⚠ {campaign.name} no puede tener esta unidad</span>
           )}

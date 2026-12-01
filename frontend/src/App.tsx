@@ -402,6 +402,19 @@ export default function App() {
   const currentTree = currentSel ? trees[currentSel.character] : undefined;
   const currentInfo = result?.builds.find((b) => b.character === currentSel?.character);
   // Roster que puede tener la facción de campaña elegida (todo si no hay filtro)
+  // Unidades del ejército que no están en la lista de la facción (de partidas: confederaciones, regalos, otras culturas):
+  // se piden aparte para que tengan nombre, imagen y coste
+  const [foreignUnits, setForeignUnits] = useState<UnitData[]>([]);
+  useEffect(() => {
+    const have = new Set([...units, ...foreignUnits].map((u) => u.card));
+    const missing = [...new Set(army.units.map((x) => x.card))].filter((k) => !have.has(k));
+    if (!units.length || !missing.length) return;
+    Promise.all(missing.map((k) => api.unit(k).catch(() => null))).then((list) => {
+      const got = list.filter((u): u is UnitData => !!u);
+      if (got.length) setForeignUnits((prev) => [...prev, ...got.filter((u) => !prev.some((p) => p.card === u.card))]);
+    });
+  }, [army.units, units, foreignUnits]);
+  const armyUnits = useMemo(() => (foreignUnits.length ? [...units, ...foreignUnits.filter((f) => !units.some((u) => u.card === f.card))] : units), [units, foreignUnits]);
   const rosterUnits = useMemo(() => {
     const allowed = campaignUnits(campaigns.find((c) => c.key === army.campaign));
     return allowed ? units.filter((u) => allowed.has(u.card)) : units;
@@ -804,7 +817,7 @@ export default function App() {
         </ErrorBoundary>
         <ErrorBoundary label="el roster" resetKey={faction}>
         <ArmySetup
-          units={units}
+          units={armyUnits}
           army={army.units}
           usedSlots={usedSlots}
           buffs={rosterBuffs}

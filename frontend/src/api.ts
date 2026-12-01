@@ -24,6 +24,7 @@ export const api = {
   character: (key: string) => req<CharacterTree>(`/api/characters/${encodeURIComponent(key)}`),
   unitAbilities: (unit: string, names: string[]) =>
     req<{ abilities: AbilityInfo[]; attrs: Record<string, string> }>(`/api/unit-abilities?unit=${encodeURIComponent(unit)}&names=${encodeURIComponent(names.join('|'))}`),
+  unit: (key: string) => req<UnitData>(`/api/units/${encodeURIComponent(key)}`),
   units: (faction?: string) => req<UnitData[]>(`/api/units${faction ? `?faction=${encodeURIComponent(faction)}` : ''}`),
   campaignStart: () => req<CampaignStartRace[]>('/api/campaign-start'),
   lores: () => req<LoreInfo[]>('/api/lores'),
