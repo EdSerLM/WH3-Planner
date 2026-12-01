@@ -1,5 +1,7 @@
 // Convierte los JSON de leer_partida.py a ejércitos del planner (formato de «Mis ejércitos») y los cifra.
-// Uso: PARTIDAS_PASSWORD=... node backend/scripts/partidas/a_planner.cjs <carpeta_json> frontend/public/partidas
+// Uso: PARTIDAS_PASSWORD=... node backend/scripts/partidas/a_planner.cjs <carpeta_json> frontend/public/partidas [carpeta_conservar]
+// carpeta_conservar: partidas ya convertidas y descifradas (p*.json) que se vuelven a publicar si no vienen en carpeta_json
+// (p. ej. una campaña cuyo guardado ya no está en la PC).
 // Cifrado: PBKDF2-SHA256 (ITER vueltas, sal aleatoria) -> AES-256-GCM. index.json lleva la sal; cada archivo su iv.
 // La contraseña nunca se guarda en el repositorio: sin ella no se puede leer nada de lo publicado.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -15,7 +17,7 @@ const seal = (obj) => {
   return { iv: iv.toString('base64'), ct: ct.toString('base64') };
 };
 const repo = path.join(__dirname, '..', '..', '..');
-const [inDir, outDir] = process.argv.slice(2);
+const [inDir, outDir, keepDir] = process.argv.slice(2);
 const g = JSON.parse(fs.readFileSync(path.join(repo, 'backend/data/raw/wh3_all_skills.json'), 'utf8'));
 const U = JSON.parse(fs.readFileSync(path.join(repo, 'backend/data/raw/wh3_all_units.json'), 'utf8'));
 const unitByKey = new Map(U.units.map((u) => [u.key, u]));
@@ -121,5 +123,13 @@ for (const f of fs.readdirSync(inDir).filter((x) => x.endsWith('.json'))) {
   for (const o of out) console.log('  ', o.name, '| héroes', o.army.heroes.map((h) => h.character).join(','), '| unidades', o.army.units.reduce((t, u) => t + u.count, 0), '| montura', o.army.lord?.mount, '| obj', o.army.lord?.items.length, '| niveles', Object.keys(o.army.lord?.levels ?? {}).length);
   for (const w of [...new Set(warn)]) console.log('   !', w);
   for (const o of out) for (const n of o.notes) console.log('   ·', n);
+}
+if (keepDir) for (const f of fs.readdirSync(keepDir).filter((x) => /^p\d+\.json$/.test(x)).sort()) {
+  const d = JSON.parse(fs.readFileSync(path.join(keepDir, f), 'utf8'));
+  if (index.some((i) => i.name === d.name)) continue;
+  const file = `p${index.length + 1}.json`;
+  fs.writeFileSync(path.join(outDir, file), JSON.stringify(seal(d)));
+  index.push({ file, name: d.name, faction: d.faction, campaign: d.campaign, turn: d.turn, difficulty: d.difficulty, armies: d.armies.length });
+  console.log(`== ${d.name}: conservada (turno ${d.turn}, ${d.armies.length} ejércitos)`);
 }
 fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ v: 1, iter: ITER, salt: salt.toString('base64'), ...seal(index) }));
