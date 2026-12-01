@@ -2718,44 +2718,6 @@
       ]
     },
     "character_skills_tables": {
-      "4": [
-        [
-          "image_path",
-          "StringU8"
-        ],
-        [
-          "key",
-          "StringU8"
-        ],
-        [
-          "localised_description",
-          "StringU8"
-        ],
-        [
-          "localised_name",
-          "StringU8"
-        ],
-        [
-          "unlocked_at_rank",
-          "I32"
-        ],
-        [
-          "is_background_skill",
-          "Boolean"
-        ],
-        [
-          "is_female_only_background_skill",
-          "Boolean"
-        ],
-        [
-          "is_male_only_background_skill",
-          "Boolean"
-        ],
-        [
-          "background_weighting",
-          "F32"
-        ]
-      ],
       "5": [
         [
           "image_path",
@@ -2796,6 +2758,44 @@
         [
           "influence_cost",
           "I32"
+        ]
+      ],
+      "4": [
+        [
+          "image_path",
+          "StringU8"
+        ],
+        [
+          "key",
+          "StringU8"
+        ],
+        [
+          "localised_description",
+          "StringU8"
+        ],
+        [
+          "localised_name",
+          "StringU8"
+        ],
+        [
+          "unlocked_at_rank",
+          "I32"
+        ],
+        [
+          "is_background_skill",
+          "Boolean"
+        ],
+        [
+          "is_female_only_background_skill",
+          "Boolean"
+        ],
+        [
+          "is_male_only_background_skill",
+          "Boolean"
+        ],
+        [
+          "background_weighting",
+          "F32"
         ]
       ]
     },
@@ -21588,6 +21588,48 @@
         [
           "min_range",
           "I32"
+        ]
+      ]
+    },
+    "ritual_payload_spawn_agents_tables": {
+      "1": [
+        [
+          "agent_type",
+          "StringU8"
+        ],
+        [
+          "payload",
+          "StringU8"
+        ],
+        [
+          "spawn_to_pool",
+          "Boolean"
+        ],
+        [
+          "agent_subtype",
+          "OptionalStringU8"
+        ],
+        [
+          "use_recruit_rank_bonuses",
+          "Boolean"
+        ]
+      ],
+      "0": [
+        [
+          "agent_type",
+          "StringU8"
+        ],
+        [
+          "payload",
+          "StringU8"
+        ],
+        [
+          "spawn_to_pool",
+          "Boolean"
+        ],
+        [
+          "agent_subtype",
+          "OptionalStringU8"
         ]
       ]
     }

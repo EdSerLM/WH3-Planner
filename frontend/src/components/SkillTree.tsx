@@ -150,11 +150,11 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
               <select value={innateValue ?? ''} onChange={(e) => onChange({ ...selection, innate: e.target.value || null })}>
                 <option value="">Ninguno / no sé</option>
                 {[true, false].map((rw) => {
-                  const list = innates.filter((b) => isReward(b) === rw);
+                  const list = innates.filter((b) => isReward(b) === rw).sort((a, b) => (a.influence ?? 0) - (b.influence ?? 0));
                   if (!list.length) return null;
                   const opts = list.map((b) => (
                     <option key={b.key} value={b.key} title={traitLines(b).map((l) => l.text).join('\n')}>
-                      {rw ? '🏆 ' : ''}{b.name || b.skillKey}{traitShort(b) ? ` — ${traitShort(b)}` : ''}
+                      {rw ? '🏆 ' : ''}{b.influence ? `⚜${b.influence} · ` : ''}{b.name || b.skillKey}{traitShort(b) ? ` — ${traitShort(b)}` : ''}
                     </option>
                   ));
                   return rw ? <optgroup key="rw" label="Recompensa de victoria (campaña corta)">{opts}</optgroup> : <optgroup key="n" label="Rasgos normales">{opts}</optgroup>;
@@ -205,8 +205,10 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
             onClose={() => setShowInnates(false)}
             head={<input autoFocus placeholder="Buscar por nombre o efecto…" value={traitQ} onChange={(e) => setTraitQ(e.target.value)} />}
           >
-            <div className="trait-list in-modal">
-              {innates.filter((b) => { const t = norm(traitQ.trim()); return !t || norm(b.name || b.skillKey || '').includes(t) || traitLines(b).some((l) => norm(l.text).includes(t)); }).map((b) => (
+            {(() => {
+              const t = norm(traitQ.trim());
+              const hits = innates.filter((b) => !t || norm(b.name || b.skillKey || '').includes(t) || traitLines(b).some((l) => norm(l.text).includes(t)));
+              const card = (b: SkillNode) => (
                 <button
                   key={b.key}
                   type="button"
@@ -214,7 +216,7 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
                   onClick={() => { onChange({ ...selection, innate: b.key }); setShowInnates(false); }}
                   title="Elegir este rasgo"
                 >
-                  <b>{isReward(b) ? '🏆 ' : ''}{b.name || b.skillKey}</b>
+                  <b>{isReward(b) ? '🏆 ' : ''}{b.name || b.skillKey}{b.influence ? <span className="inf-tag" title="Influencia para reclutarlo con este rasgo">⚜ {b.influence}</span> : null}</b>
                   {isReward(b) && <span className="small reward-tag">Recompensa de victoria: el personaje que da la victoria corta llega con este rasgo, rango 20 y objetos raros.</span>}
                   {b.description && <span className="muted small trait-desc">{b.description}</span>}
                   <ul>
@@ -223,8 +225,17 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
                     ))}
                   </ul>
                 </button>
-              ))}
-            </div>
+              );
+              // Altos Elfos: el rasgo se paga con Influencia al reclutar; se agrupan por costo, del más barato al más caro
+              const costs = [...new Set(hits.map((b) => b.influence ?? 0))].sort((a, b) => a - b);
+              if (costs.length < 2 && !costs[0]) return <div className="trait-list in-modal">{hits.map(card)}</div>;
+              return costs.map((c) => (
+                <div key={c} className="trait-group">
+                  <div className="trait-group-head">{c ? <>⚜ {c} de Influencia</> : 'Sin costo'} <span className="muted small">({hits.filter((b) => (b.influence ?? 0) === c).length})</span></div>
+                  <div className="trait-list in-modal">{hits.filter((b) => (b.influence ?? 0) === c).map(card)}</div>
+                </div>
+              ));
+            })()}
           </Modal>
         )}
         <ItemsPanel tree={tree} selection={selection} onChange={onChange} campaign={campaign} />

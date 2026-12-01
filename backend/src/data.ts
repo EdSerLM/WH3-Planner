@@ -48,7 +48,7 @@ const skillsFile: SkillsFile = existsSync(join(DATA_DIR, 'raw', 'wh3_chs_skills.
 // Árboles de TODAS las facciones sacados de tu instalación (npm run extraer). Si no existen, se usa el planner (solo Caos).
 interface GameNode { k: string; s: string; t: number; i: number; poc?: number; rnp?: number; pr?: string[]; psr?: string[]; sc?: string; ck?: string; fk?: string; bg?: boolean; auto?: boolean }
 interface GameEffect { k: string; d: string; b?: 1; ic?: string; s: { kind: string; target: string; who?: string; stat?: string; value?: number; pct?: boolean; u?: number; rank?: number; attribute?: string; ability?: string; disable?: string; action?: boolean } }
-interface GameSkill { sk: string; n: string; nEn?: string; d?: string; img?: string; bgSkill?: boolean; lv: { e: GameEffect[]; ab?: string[]; ur?: number; ar?: number }[] }
+interface GameSkill { sk: string; n: string; nEn?: string; d?: string; img?: string; bgSkill?: boolean; inf?: number; lv: { e: GameEffect[]; ab?: string[]; ur?: number; ar?: number }[] }
 interface GameCharacter {
   key: string; subtype: string; name: string; nameEn: string; unit: string; type: 'lord' | 'hero'; legendary: boolean;
   /** Mujer (has_female_name) y grupo de nombres del juego */
@@ -416,6 +416,7 @@ function gameNode(n: GameNode, c: GameCharacter, present: Set<string>): SkillNod
         ? levels.flatMap((l) => l.effects).map((e) => (e.abilityTarget ? abilities[e.abilityTarget] : undefined)).find((a) => a?.icon && !/great_maw/.test(a.icon))?.icon
         : undefined),
     autoActive: n.bg ? !!n.auto : undefined,
+    influence: n.bg ? raw.inf : undefined,
   };
 }
 

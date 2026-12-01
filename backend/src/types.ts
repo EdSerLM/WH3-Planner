@@ -283,6 +283,8 @@ export interface SkillLevel {
 
 export interface SkillNode {
   key: string;
+  /** Rasgo innato de Altos Elfos: Influencia que cuesta reclutar al personaje con él */
+  influence?: number;
   skillKey: string;
   name: string;
   nameEn?: string;

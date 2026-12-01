@@ -93,7 +93,7 @@ export const SKILL_TABLES = [
   'effects_tables',
   // Nombres que el juego da a los personajes genéricos (por cultura y género)
   'names_tables',
-  'bretonnia_vows_tables', 'bretonnia_vows_to_traits_tables', 'agent_subtype_to_vows_tables', 'character_trait_levels_tables',
+  'bretonnia_vows_tables', 'bretonnia_vows_to_traits_tables', 'agent_subtype_to_vows_tables', 'character_trait_levels_tables', 'ritual_payload_spawn_agents_tables',
   // Gloria demoníaca (Legión del Caos de Daniel): umbrales de gloria por dios -> ofrendas, unidades y dones
   'pooled_resource_threshold_operation_sets_tables', 'campaign_operation_set_effect_bundle_elements_tables', 'effect_bundles_tables', 'campaign_operation_effect_bundles_tables',
   'campaign_operation_set_armory_item_elements_tables', 'campaign_operation_armory_items_tables',
@@ -512,6 +512,8 @@ export function buildAllSkills(T: Tables, sp: Map<string, string>) {
       sk, n: L(`character_skills_localised_name_${sk}`) || clean(resolve(s.localised_name ?? '')) || sk, nEn: englishName(sk),
       d: L(`character_skills_localised_description_${sk}`) ?? (clean(resolve(s.localised_description ?? '')) || undefined), img: String(s.image_path ?? '').replace('.png', ''),
       lv, bgSkill: !!s.is_background_skill,
+      // Altos Elfos: Influencia que cuesta reclutarlo con este rasgo
+      inf: s.influence_cost || undefined,
     };
   };
 
@@ -1372,6 +1374,38 @@ export function buildAllSkills(T: Tables, sp: Map<string, string>) {
         img: 'trait_high_elves', e: ww,
       })] }],
     });
+    // Secretos de la Torre Blanca (Teclis): los rituales «Ejemplar de…» invocan un Mago de ese saber
+    // (ritual_payload_spawn_agents) y el script wh3_dlc27_secrets_of_the_white_tower.lua le cambia los rasgos por 2 propios
+    {
+      const SUMMON: [string, string, string][] = [
+        ['wh3_dlc27_secrets_of_the_white_tower_being_summon_beasts', 'beasts', 'Bestias'],
+        ['wh3_dlc27_secrets_of_the_white_tower_being_summon_life', 'life', 'Vida'],
+        ['wh3_dlc27_secrets_of_the_white_tower_brilliance_summon_heavens', 'heavens', 'Cielos'],
+        ['wh3_dlc27_secrets_of_the_white_tower_brilliance_summon_light', 'light', 'Luz'],
+        ['wh3_dlc27_secrets_of_the_white_tower_darkness_summon_death', 'death', 'Muerte'],
+        ['wh3_dlc27_secrets_of_the_white_tower_darkness_summon_shadows', 'shadows', 'Sombras'],
+        ['wh3_dlc27_secrets_of_the_white_tower_high_loremaster_summon_high', 'high', 'Alta Magia'],
+        ['wh3_dlc27_secrets_of_the_white_tower_oblivion_summon_fire', 'fire', 'Fuego'],
+        ['wh3_dlc27_secrets_of_the_white_tower_oblivion_summon_metal', 'metal', 'Metal'],
+      ];
+      const spawn = new Map(T['ritual_payload_spawn_agents_tables'].map((r) => [r.payload as string, r.agent_subtype as string]));
+      for (const [ritual, lore, loreEs] of SUMMON) {
+        const sub = spawn.get(ritual);
+        const traits = [1, 2].map((i) => `wh3_dlc27_trait_hef_white_tower_summon_mage_${lore}_${i}`);
+        // Sin el efecto oculto que sube el máximo de magos (ya lo dice el secreto)
+        const e = traits.flatMap((tl) => effRows(traitEff.get(tl) ?? [], 'effect')).filter((r) => !/_hidden$/.test(String(r.k)));
+        if (!sub || !e.length) continue;
+        const names = traits.map((tl) => L(`character_trait_levels_onscreen_name_${tl}`) ?? pretty(tl));
+        mech.push({
+          who: (s) => s === sub,
+          sets: [{ k: `mech:white_tower_exemplar:${lore}`, cat: 'WHITE_TOWER_EXEMPLAR', fac: 'wh2_main_hef_order_of_loremasters', n: 'Torre Blanca: Ejemplar', max: 1, items: [strip({
+            k: `exemplar:${lore}`, n: `${L(`rituals_display_name_${ritual}`) ?? `Ejemplar de ${loreEs}`}: ${names.join(' y ')}`,
+            req: 'Mago invocado con el secreto de la Torre Blanca: llega con estos 2 rasgos en vez de los normales.',
+            img: 'trait_high_elves', e, tr: traits[0],
+          })] }],
+        });
+      }
+    }
     mech.push({
       who: (sub, t, scs) => isLord(t) && scs.includes('wh2_main_sc_hef_high_elves'),
       sets: [
