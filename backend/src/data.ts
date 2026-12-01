@@ -658,7 +658,12 @@ function genericItems(c: GameCharacter, faction: string, skip: Set<string>): Ite
       };
       genericCache.set(l.k, it);
     }
-    if (l.how) it = { ...it, how: l.how };
+    // Cómo se consigue: la forja solo la tienen los Enanos y el Culto Mortuorio los Reyes Funerarios; para otras facciones
+    // ese mismo objeto es botín normal. Las maquinaciones son del Cambiante (las demás facciones no las tienen).
+    const howOk = !l.how || (l.how.startsWith('⚒️') ? faction === 'wh_main_sc_dwf_dwarfs'
+      : l.how.startsWith('⚱️') ? faction === 'wh2_dlc09_sc_tmb_tomb_kings'
+      : l.how.startsWith('🎭') ? faction === 'wh3_main_sc_tze_tzeentch' : true);
+    if (l.how && howOk) it = { ...it, how: l.how };
     out.push(only ? { ...it, onlyFactions: only } : it);
   }
   return out;

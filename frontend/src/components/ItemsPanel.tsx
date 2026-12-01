@@ -4,6 +4,10 @@ import type { BuildSelection, CharacterTree, ItemInfo } from '../types';
 import { rankOf, setRank } from '../treeLogic';
 import { norm } from '../text';
 
+/** Cómo se consigue un objeto: el texto empieza con el emoji de su tipo (maquinación, forja, culto mortuorio) */
+const HOW_KINDS: [string, string, string][] = [['🎭', 'De maquinaciones', 'maquinación'], ['⚒️', 'Forjables (Enanos)', 'forja'], ['⚱️', 'Del Culto Mortuorio', 'culto mortuorio']];
+const howKind = (how?: string) => (how ? HOW_KINDS.find(([e]) => how.startsWith(e))?.[0] ?? '' : '');
+
 const CAT_ES: Record<string, string> = {
   weapon: 'Arma', armour: 'Armadura', talisman: 'Talismán', enchanted_item: 'Objeto hechizado', arcane_item: 'Objeto arcano',
   general: 'Seguidor', banner: 'Estandarte', follower: 'Seguidor',
@@ -35,7 +39,7 @@ export function ItemsPanel({ tree, selection, onChange, campaign }: Props) {
   const generic = useMemo(() => items.filter((i) => i.generic), [items]);
   const genHits = useMemo(() => {
     const t = norm(q.trim());
-    return generic.filter((i) => (!cat || (cat === '__how' ? !!i.how : i.category === cat)) && (!t || norm(i.name).includes(t) || norm(i.how ?? '').includes(t) || i.effects.some((e) => e.text && norm(e.text).includes(t))));
+    return generic.filter((i) => (!cat || (cat.startsWith('__how:') ? howKind(i.how) === cat.slice(6) : i.category === cat)) && (!t || norm(i.name).includes(t) || norm(i.how ?? '').includes(t) || i.effects.some((e) => e.text && norm(e.text).includes(t))));
   }, [generic, q, cat]);
   if (!items.length) return null;
   const armoryKeys = new Set([...(tree.armory?.items ?? []).map((i) => i.key), ...(tree.spellSlots ?? []).flatMap((s) => s.options.map((o) => o.key)), ...(tree.initiativeSets ?? []).flatMap((s) => s.items.map((i) => i.key))]);
@@ -84,7 +88,7 @@ export function ItemsPanel({ tree, selection, onChange, campaign }: Props) {
       <span className="item-icon">{CAT_ICON[it.category] ?? '•'}</span>
       <span>
         {it.name}
-        <span className="muted small"> · {CAT_ES[it.category] ?? it.category}{it.rarity ? ` · ${RARITY_ES[it.rarity]}` : ''}{it.rank ? ` · rango ${it.rank}` : ''}{(it.owners ?? 1) > 1 ? ` · lo pueden llevar ${it.owners}` : ''}{it.onlyFactions ? ' · de una sola facción' : ''}{it.how ? ' · 🎭 maquinación' : ''}</span>
+        <span className="muted small"> · {CAT_ES[it.category] ?? it.category}{it.rarity ? ` · ${RARITY_ES[it.rarity]}` : ''}{it.rank ? ` · rango ${it.rank}` : ''}{(it.owners ?? 1) > 1 ? ` · lo pueden llevar ${it.owners}` : ''}{it.onlyFactions ? ' · de una sola facción' : ''}{it.how ? ` · ${howKind(it.how)} ${HOW_KINDS.find(([e]) => e === howKind(it.how))?.[2] ?? ''}` : ''}</span>
       </span>
     </button>
   );
@@ -107,7 +111,7 @@ export function ItemsPanel({ tree, selection, onChange, campaign }: Props) {
             <input value={q} placeholder="Buscar por nombre o efecto (p. ej. fuerza del arma, armadura)" onChange={(e) => setQ(e.target.value)} />
             <select value={cat} onChange={(e) => setCat(e.target.value)}>
               <option value="">Todas</option>
-              {generic.some((i) => i.how) && <option value="__how">🎭 De maquinaciones ({generic.filter((i) => i.how).length})</option>}
+              {HOW_KINDS.map(([emo, label]) => { const n = generic.filter((i) => howKind(i.how) === emo).length; return n ? <option key={emo} value={`__how:${emo}`}>{emo} {label} ({n})</option> : null; })}
               {GEN_CATS.filter((c) => generic.some((i) => i.category === c)).map((c) => <option key={c} value={c}>{CAT_ES[c] ?? c}</option>)}
             </select>
           </div>
@@ -170,7 +174,7 @@ function ItemTip({ item, rect, tree }: { item: ItemInfo; rect: DOMRect; tree: Ch
       {item.description && <div className="tt-desc">{item.description}</div>}
       {item.rarity ? <div className="small muted">{item.category === 'follower' ? 'Seguidor' : 'Objeto'} {RARITY_ES[item.rarity]}{item.onlyFactions ? ' · solo para una facción' : ''}</div> : null}
       {item.rank ? <div className="small">{item.questBattle ? 'Batalla de misión' : 'Misión'} al llegar a rango {item.rank}</div> : null}
-      {item.how ? <div className="small item-how">🎭 {item.how}</div> : null}
+      {item.how ? <div className="small item-how">{item.how}</div> : null}
       <ul>
         {item.effects.filter((e) => e.text).map((e, i) => {
           const ab = e.ability ? tree.abilityInfo[e.ability] : undefined;

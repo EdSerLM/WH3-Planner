@@ -104,7 +104,7 @@ export const SKILL_TABLES = [
   // Forja de Daith (Heraldas de Ariel): rituales que forjan y mejoran objetos (nivel 1-4)
   'rituals_tables', 'ritual_payload_ancillaries_tables',
   // Colegios de Magia (Gelt): coste de cada ritual en Ensayos Arcanos
-  'resource_cost_pooled_resource_junctions_tables',
+  'resource_cost_pooled_resource_junctions_tables', 'campaign_group_rituals_tables',
   // Norsca: umbrales de altares de cada nivel de Devoción a los Dioses
   'campaign_group_member_criteria_numeric_ranges_tables',
   // Acciones de héroe en su ejército (Instrucción, Formación de asalto...): acción -> resultados con efecto y valor; mejoras por habilidad
@@ -1038,6 +1038,25 @@ export function buildAllSkills(T: Tables, sp: Map<string, string>) {
     k: r.key, n: L(`rituals_display_name_${r.key}`) ?? extra.n ?? pretty(String(r.key).replace(/^wh\d?_(main|dlc\d+)_(ritual_)?/, '')),
     req: L(`rituals_description_${r.key}`) ?? undefined, img: iconBase(r.icon), e: ritualEff(r), dur: ritualDur(r) || undefined, ...extra,
   });
+  // Objetos que se fabrican con rituales (CRAFTING_RITUAL): Forja rúnica de los Enanos y Culto Mortuorio de los Reyes
+  // Funerarios. Se anota cómo se consigue cada uno (lugar, coste y si es único) en el objeto: emoji del tipo + texto.
+  const craftHow = new Map<string, string>();
+  {
+    const groupOf = group('campaign_group_rituals_tables', 'ritual');
+    const costOf = group('resource_cost_pooled_resource_junctions_tables', 'resource_cost');
+    const RES: [RegExp, string][] = [[/oathgold/, 'Oro del juramento'], [/canopic/, 'Vasijas canópicas']];
+    for (const r of T['rituals_tables'].filter((x) => x.category === 'CRAFTING_RITUAL')) {
+      const groups = (groupOf.get(r.key) ?? []).map((g) => String(g.campaign_group));
+      const where = groups.some((g) => /thorek/.test(g)) ? '⚒️ Forja de Thorek (solo Thorek Cejaférrea)'
+        : groups.some((g) => /dwf/.test(g)) ? '⚒️ Forja rúnica de los Enanos'
+        : groups.some((g) => /tmb/.test(g)) ? '⚱️ Culto Mortuorio de los Reyes Funerarios' : '';
+      if (!where) continue;
+      const cost = (costOf.get(r.expended_resources) ?? []).map((c) => `${-Number(c.amount)} de ${RES.find(([re]) => re.test(String(c.pooled_resource_factor)))?.[1] ?? c.pooled_resource_factor}`);
+      const only = groups.find((g) => /settra|confederate_/.test(g));
+      const text = [where, cost.join(' + '), (r.cooldown_time ?? 0) >= 9000 ? 'se fabrica una sola vez' : '', only ? `solo ${/settra/.test(only) ? 'Settra' : only.replace(/^.*confederate_/, '')}` : ''].filter(Boolean).join(' · ');
+      for (const pa of ritualAnc.get(r.completion_payload) ?? []) if (!craftHow.has(pa.ancillary)) craftHow.set(pa.ancillary, text);
+    }
+  }
   const mech: { sets: Row[]; who: (sub: string, type: string, scs: string[]) => boolean }[] = [];
   const isLord = (t: string) => t === 'general';
 
@@ -1212,7 +1231,7 @@ export function buildAllSkills(T: Tables, sp: Map<string, string>) {
       if (!e.length && !as.length && !other.length) continue;
       const grand = m.endsWith('_grand');
       const name = clean(L(`missions_localised_title_${P}${m}`)) ?? pretty(m);
-      for (const a of as) if (!ancHow.has(a)) ancHow.set(a, grand ? `${name}: completa al menos la mitad de sus maquinaciones y gana la batalla de la gran conspiración` : `Maquinación «${name}» (${secOf(t)})${objText(obj) ? `: ${objText(obj)}` : ''}`);
+      for (const a of as) if (!ancHow.has(a)) ancHow.set(a, '🎭 ' + (grand ? `${name}: completa al menos la mitad de sus maquinaciones y gana la batalla de la gran conspiración` : `Maquinación «${name}» (${secOf(t)})${objText(obj) ? `: ${objText(obj)}` : ''}`));
       const bName = bs.map((b) => clean(L(`effect_bundles_localised_title_${P}${b}`))).filter(Boolean);
       items.push(strip({
         k: `scheme:${m}`, n: grand ? `★ ${bName[0] ?? name.replace(/^Gran conspiración:\s*/, '')}` : (bName[0] ?? name), tier: theatres.indexOf(t) + 1, sec: secOf(t),
@@ -2152,7 +2171,7 @@ export function buildAllSkills(T: Tables, sp: Map<string, string>) {
     // los que ya son del personaje
     setDef(a.faction_set);
     const ag = (ancSubs.get(a.key) ?? []).map((x) => x.agent_subtype as string);
-    const row = strip({ k: a.key, fs: a.faction_set && a.faction_set !== 'all' && fsRows.has(a.faction_set) ? a.faction_set : undefined, ag: ag.length ? ag : undefined, how: ancHow.get(a.key) });
+    const row = strip({ k: a.key, fs: a.faction_set && a.faction_set !== 'all' && fsRows.has(a.faction_set) ? a.faction_set : undefined, ag: ag.length ? ag : undefined, how: ancHow.get(a.key) ?? craftHow.get(a.key) });
     if (isBanner(a.key)) { bannerDef(a.key); lootBanners.push(row); continue; }
     ancDef(a.key); loot.push(row);
   }

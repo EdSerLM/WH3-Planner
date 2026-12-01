@@ -21632,6 +21632,30 @@
           "OptionalStringU8"
         ]
       ]
+    },
+    "campaign_group_rituals_tables": {
+      "1": [
+        [
+          "campaign_group",
+          "StringU8"
+        ],
+        [
+          "ritual",
+          "StringU8"
+        ],
+        [
+          "unlock_mission",
+          "OptionalStringU8"
+        ],
+        [
+          "unlock_turn",
+          "I32"
+        ],
+        [
+          "initially_unlocked",
+          "Boolean"
+        ]
+      ]
     }
   }
 }
