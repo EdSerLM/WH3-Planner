@@ -180,6 +180,18 @@ const CASTE_ES: Record<string, string> = {
 };
 
 /** Icono genérico de la unidad (mientras no tengamos el arte de las cartas): según tipo, arma, proyectil y si vuela */
+/**
+ * Cuántos modelos con vida propia tiene la unidad. main_units.num_men cuenta también la tripulación:
+ * - máquinas "sin tripulación" (Máquina Mortis, Trono del Aquelarre, carros con carruaje): la vida es de la máquina → num_engines
+ * - jinetes que comparten una montura (Esfinge de guerra, Estegadón, Prometeos): la vida es de la montura → num_mounts
+ * La artillería con dotación (cañones, catapultas) sí tiene a la dotación como modelos.
+ */
+function entities(mu: any, L: any, engine: any): number {
+  if (engine && /No_Crew/.test(engine.engine_type ?? '') && (L.num_engines ?? 0) > 0) return L.num_engines;
+  if ((L.num_mounts ?? 0) > 0 && L.num_mounts < mu.num_men) return L.num_mounts;
+  return mu.num_men;
+}
+
 function unitIcon(caste: string, grp: string, size: string, L: any, w: any, pj: any, ent: any, ment: any, engine: boolean): string {
   if (caste === 'lord') return 'lord';
   if (caste === 'hero') return 'hero';
@@ -410,7 +422,7 @@ function buildAllUnits(p: Pack, sp: Map<string, string>) {
     const pj = mis ? prj.get(mis.default_projectile) : undefined;
     const u: any = {
       key: mu.unit, card: card.get(mu.unit) ?? mu.unit, name: sp.get(`land_units_onscreen_name_${L.key}`) ?? mu.unit,
-      caste: CASTE_ES[mu.caste] ?? mu.caste, casteKey: mu.caste, cost: mu.multiplayer_cost, models: mu.num_men,
+      caste: CASTE_ES[mu.caste] ?? mu.caste, casteKey: mu.caste, cost: mu.multiplayer_cost, models: entities(mu, L, engine),
       // Campaña: coste de reclutamiento y mantenimiento por turno
       rc: mu.recruitment_cost ?? undefined, upkeep: mu.upkeep_cost ?? undefined,
       tier: mu.tier ?? 0, mounts: L.num_mounts ?? 0, uiGroup: uiParent.get(mu.ui_unit_group_land ?? '')?.parent_group ?? undefined,
