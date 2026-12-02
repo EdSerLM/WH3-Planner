@@ -40,6 +40,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ army, targets, dir, mode, timing, chars }),
     }),
+  /** Estandartes de botín y runas de la facción (con «how» si se fabrican) */
+  lootBanners: (faction: string, campaign?: string) => req<{ key: string; name: string; description?: string; effects: { text: string }[]; how?: string }[]>(`/api/loot-banners?faction=${encodeURIComponent(faction)}${campaign ? `&campaign=${encodeURIComponent(campaign)}` : ''}`),
   factions: () => req<{ key: string; name: string }[]>('/api/factions'),
   targets: (faction: string) =>
     req<{ key: string; name: string; caste: string; group?: string; cost?: number; models?: number; tier?: number }[]>(`/api/targets?faction=${encodeURIComponent(faction)}`),

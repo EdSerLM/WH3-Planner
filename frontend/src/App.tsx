@@ -6,6 +6,7 @@ import { ArmySetup } from './components/ArmySetup';
 import { ArmoryPanel } from './components/ArmoryPanel';
 import { SpellSlotsPanel } from './components/SpellSlotsPanel';
 import { InitiativesPanel } from './components/InitiativesPanel';
+import { ForgeCatalog } from './components/ForgeCatalog';
 import { Flag, GameIcon, setGroupIcons } from './gameIcons';
 import { AbilitiesPanel } from './components/AbilitiesPanel';
 import { ActiveAbilities } from './components/ActiveAbilities';
@@ -600,7 +601,7 @@ export default function App() {
         </button>
         <button className={page === 'mechs' ? 'active' : ''} onClick={() => setPage('mechs')}>
           <span className="pt-title"><GameIcon path="skills/campaign_devotion" emoji="🌟" size={20} /> Mecánicas de facción</span>
-          <span className="pt-sub">{mechChars.length ? mechTabLabel(mechChars.flatMap((m) => m.sets), army.campaign) : 'tu señor no tiene'}</span>
+          <span className="pt-sub">{[mechChars.length ? mechTabLabel(mechChars.flatMap((m) => m.sets), army.campaign) : '', faction === 'wh_main_sc_dwf_dwarfs' && army.lord ? '⚒️ Forja rúnica' : ''].filter(Boolean).join(' / ') || 'tu señor no tiene'}</span>
         </button>
         <button className={page === 'army' ? 'active' : ''} onClick={() => setPage('army')}>
           <span className="pt-title"><GameIcon path="skills/campaign_army" emoji="⚔️" size={20} /> Ejército</span>
@@ -683,10 +684,13 @@ export default function App() {
                 />
               )}
             </>
-          ) : (
+          ) : faction === 'wh_main_sc_dwf_dwarfs' && army.lord ? null : (
             <p className="muted">
               {army.lord ? 'Ni tu señor ni tus héroes tienen mecánicas de facción en esta campaña.' : 'Elige un señor en «Señor y héroes» para ver las mecánicas de su facción.'}
             </p>
+          )}
+          {faction === 'wh_main_sc_dwf_dwarfs' && army.lord && trees[army.lord.character] && (
+            <ForgeCatalog tree={trees[army.lord.character]} faction={faction} campaign={army.campaign} />
           )}
         </section>
         <aside className="right">

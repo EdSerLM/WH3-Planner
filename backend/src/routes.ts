@@ -3,7 +3,7 @@
  * (frontend en modo estático: el mismo código corre en el navegador, sin servidor).
  */
 import { ABILITY_STAT_MAP } from './engine.js';
-import { abilities, DEFAULT_FACTION, getCharacter, getGraph, getTechTree, listGraphs, techSummary, listTechTrees, getUnit, listCampaign, campaignStart, listLores, listCharacterFactions, listCharacters, listRoster, listSubcultures, listTargets, sources, targetInfo, getTarget, bulletsInfo, groupIcons, unitAbilityInfo, namesOf } from './data.js';
+import { abilities, DEFAULT_FACTION, getCharacter, getGraph, getTechTree, listGraphs, techSummary, listTechTrees, getUnit, listCampaign, campaignStart, listLores, listCharacterFactions, listCharacters, listRoster, listSubcultures, listTargets, lootBanners, sources, targetInfo, getTarget, bulletsInfo, groupIcons, unitAbilityInfo, namesOf } from './data.js';
 import { compute } from './engine.js';
 import { enemyCharacter, regenHp } from './charDuel.js';
 import { type AttackDir, type AttackMode, applyDebuffs, attackDps, cardAsTarget, DPS_DISCLAIMER, DPS_RANGED_DISCLAIMER, duel, targetsFromCards, unitAsAttacker } from './dps.js';
@@ -386,6 +386,7 @@ export function handle(method: string, path: string, q: Q, body: Body): unknown 
     if (a === 'campaign') return listCampaign(q.faction ?? DEFAULT_FACTION);
     if (a === 'unit-abilities') return unitAbilityInfo(q.unit ?? '', (q.names ?? '').split('|').map((s) => s.trim()).filter(Boolean));
     if (a === 'factions') return listSubcultures();
+    if (a === 'loot-banners') return lootBanners(q.faction ?? DEFAULT_FACTION, q.campaign || undefined);
     if (a === 'targets') return listTargets(q.faction ?? '').map((u) => ({ key: u.key, name: u.name, caste: u.casteEs ?? u.caste, group: u.group, cost: u.cost, models: u.models, tier: u.tier }));
     if (a === 'builds' && !b) return listBuilds();
     if (a === 'builds' && b) {
