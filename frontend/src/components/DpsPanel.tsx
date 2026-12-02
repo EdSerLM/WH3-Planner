@@ -309,7 +309,7 @@ export function DpsPanel({ army, cards, units, ownName, campaign }: Props) {
     return countDuels(Object.fromEntries(Object.entries(restDuels).filter(([id]) => keep.has(id))));
   }, [restDuels, rest, countDuels]);
   const restBest = useMemo(() => bestOf(restMatchups), [restMatchups]);
-  const [showRest, setShowRest] = useState(true);
+  const [showRest, setShowRest] = useState(false);
 
   const groups = useMemo(
     () => [...new Set(factionUnits.map((u) => u.group ?? ''))].sort((a, b) => groupIndex(a) - groupIndex(b)),
