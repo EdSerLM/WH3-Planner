@@ -61,6 +61,8 @@ export interface ResolvedBuild {
   levels: Map<string, number>;
   activeNodes: { node: SkillNode; level: number }[];
   mountNode?: SkillNode;
+  /** El Cambiante transformado: árbol de la forma (sus stats van como si fueran una montura) */
+  form?: CharacterTree;
   pointsUsed: number;
   minRank: number;
   rank: number;
@@ -152,12 +154,20 @@ export function resolveBuild(sel: BuildSelection): ResolvedBuild | null {
       mountNode = undefined;
     }
   }
+  // El Cambiante con «Horror informe»: pelea con la unidad de la forma (stats base de ese personaje)
+  let form: CharacterTree | undefined;
+  if (sel.form && (tree.stats?.abilities ?? []).includes('wh3_dlc24_lord_abilities_formless_horror')) {
+    form = getCharacter(sel.form) ?? undefined;
+    if (form?.stats) {
+      mountNode = { key: `form:${form.key}`, skillKey: `form:${form.key}`, name: `forma de ${form.name}`, isMount: true, visible: false, col: 0, levels: [{ effects: [], abilities: [], mountStats: form.stats }] } as unknown as SkillNode;
+    } else form = undefined;
+  }
   if (minRank > 50) warnings.push(`El build necesita rango ${minRank}; el máximo normal es 50`);
   for (const it of tree.items ?? []) {
     if ((sel.items ?? []).includes(it.key) && it.rank && it.rank > rank) warnings.push(`"${it.name}" se consigue con su misión en rango ${it.rank}`);
   }
 
-  return { tree, selection: sel, levels, activeNodes, mountNode, pointsUsed, minRank, rank, warnings };
+  return { tree, selection: sel, levels, activeNodes, mountNode, form, pointsUsed, minRank, rank, warnings };
 }
 
 /**
@@ -351,7 +361,21 @@ function abilitiesOf(b: ResolvedBuild, armyRemoved?: Set<string>): { ability: Ab
   // las lista para batalla personalizada, pero en campaña solo las tiene si compra esa habilidad
   for (const row of b.tree.rows) for (const n of row) for (const lv of n.levels) for (const k of lv.abilities) gated.add(k);
   for (const n of b.tree.background) for (const lv of n.levels) for (const k of lv.abilities) gated.add(k);
-  for (const k of baseStats?.abilities ?? b.tree.stats?.abilities ?? []) if (!gated.has(k)) add(k, 'Innata');
+  if (b.form) {
+    // Forma de «Horror informe»: sus pasivas siempre; sus activables con «Broma candente» y sus hechizos con «Mil caras»
+    const keys = new Set(effectsOf(b).map(({ effect }) => effect.key));
+    const actOk = keys.has('wh3_dlc24_effect_changeling_transformation_abilities_unlock');
+    const spellOk = keys.has('wh3_dlc24_effect_changeling_transformation_spells_unlock');
+    const label = `Forma: ${b.form.name}`;
+    const ok = (k: string) => { const a = abilities[k]; if (!a) return false; return a.spell || (a.mana ?? 0) > 0 ? spellOk : a.passive ? true : actOk; };
+    for (const k of b.form.stats?.abilities ?? []) if (ok(k)) add(k, label);
+    // Hechizos de su árbol (su saber); sus habilidades de combate compradas no se copian
+    if (spellOk) for (const n of b.form.rows.flat()) {
+      if (n.isMount) continue;
+      for (const k of n.levels[n.levels.length - 1]?.abilities ?? []) { const a = abilities[k]; if (a && (a.spell || (a.mana ?? 0) > 0)) add(k, label); }
+    }
+    for (const k of b.tree.stats?.abilities ?? []) if (!gated.has(k) && /formless_horror/.test(k)) add(k, 'Innata');
+  } else for (const k of baseStats?.abilities ?? b.tree.stats?.abilities ?? []) if (!gated.has(k)) add(k, 'Innata');
 
   // Versiones por nivel (Asalto inspirado I → III): la unidad trae la I y el árbol da la II o la III; solo cuenta la más alta
   const ROMAN = ['i', 'ii', 'iii', 'iv', 'v'];
@@ -563,7 +587,7 @@ export function compute(req: ComputeRequest): ComputeResult {
   const active = new Set(req.activeAbilities ?? []);
   const inAura = req.inAura !== false;
   // El Cambiante: sus habilidades "(mientras está transformado)" solo cuentan con "Horror informe" encendida
-  const isTransformed = (b: ResolvedBuild) => FORMLESS_HORROR.some((k) => active.has(`${k}@${b.tree.key}`) || active.has(k));
+  const isTransformed = (b: ResolvedBuild) => !!b.form || FORMLESS_HORROR.some((k) => active.has(`${k}@${b.tree.key}`) || active.has(k));
 
   // Efectos de todos los personajes
   const effects: { effect: ParsedEffect; skill: string; owner: string; build: ResolvedBuild | null }[] =

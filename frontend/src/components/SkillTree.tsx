@@ -7,6 +7,7 @@ import { Modal } from './Modal';
 import { ItemsPanel } from './ItemsPanel';
 import { spellPick } from '../spellPicks';
 import { BannerPick } from './BannerPick';
+import { FormPick } from './FormPick';
 import type { BannerOption } from '../types';
 import { norm } from '../text';
 
@@ -167,6 +168,9 @@ export function SkillTree({ tree, selection: rawSelection, onChange, info, banne
                 Ver todos ({innates.length})
               </button>
             </label>
+          )}
+          {/tze_the_changeling/.test(tree.key) && (
+            <FormPick tree={tree} value={selection.form ?? null} onChange={(form) => onChange({ ...selection, form })} />
           )}
           {(tree.heroActions?.length ?? 0) > 0 && (() => {
             const nodes = [...tree.rows.flat(), ...tree.background];

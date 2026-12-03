@@ -511,6 +511,8 @@ export interface BuildSelection {
   items?: string[]; // objetos equipados (claves de ancillary)
   /** Estandarte que lleva este personaje (clave de ancillary; lo da otro personaje del ejército o él mismo) */
   banner?: string | null;
+  /** El Cambiante: forma que adopta con «Horror informe» (clave del árbol de ese señor o héroe legendario) */
+  form?: string | null;
 }
 
 export interface ArmyUnitSelection {

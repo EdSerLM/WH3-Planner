@@ -254,6 +254,8 @@ export interface BuildSelection {
   levels: Record<string, number>;
   mount?: string | null;
   innate?: string | null;
+  /** El Cambiante: forma que adopta con «Horror informe» (clave del árbol del legendario) */
+  form?: string | null;
   /** Acción de héroe elegida en su ejército (clave de HeroAction) */
   heroAction?: string | null;
   rank?: number; // rango mínimo elegido en la barra

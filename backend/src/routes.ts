@@ -3,7 +3,7 @@
  * (frontend en modo estático: el mismo código corre en el navegador, sin servidor).
  */
 import { ABILITY_STAT_MAP } from './engine.js';
-import { abilities, DEFAULT_FACTION, getCharacter, getGraph, getTechTree, listGraphs, techSummary, listTechTrees, getUnit, listCampaign, campaignStart, listLores, listCharacterFactions, listCharacters, listRoster, listSubcultures, listTargets, lootBanners, sources, targetInfo, getTarget, bulletsInfo, groupIcons, unitAbilityInfo, namesOf } from './data.js';
+import { abilities, DEFAULT_FACTION, getCharacter, getGraph, getTechTree, listGraphs, techSummary, listTechTrees, getUnit, listCampaign, campaignStart, listLores, listCharacterFactions, listCharacters, listLegendaries, listRoster, listSubcultures, listTargets, lootBanners, sources, targetInfo, getTarget, bulletsInfo, groupIcons, unitAbilityInfo, namesOf } from './data.js';
 import { compute } from './engine.js';
 import { enemyCharacter, regenHp } from './charDuel.js';
 import { type AttackDir, type AttackMode, applyDebuffs, attackDps, cardAsTarget, DPS_DISCLAIMER, DPS_RANGED_DISCLAIMER, duel, targetsFromCards, unitAsAttacker } from './dps.js';
@@ -360,6 +360,7 @@ export function handle(method: string, path: string, q: Q, body: Body): unknown 
     if (a === 'lores') return listLores();
     if (a === 'names' && b) return namesOf(b);
     if (a === 'characters' && !b) return listCharacters(q.faction || undefined);
+    if (a === 'characters' && b === 'legendary') return listLegendaries();
     if (a === 'characters' && b) return character(b);
     if (a === 'techs' && !b) return listTechTrees(q.faction ?? DEFAULT_FACTION);
     if (a === 'techs' && b) {

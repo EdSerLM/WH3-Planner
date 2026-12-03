@@ -904,6 +904,16 @@ function loreOf(c: GameCharacter): CharacterSummary['lore'] {
   return lore;
 }
 
+/** Señores y héroes legendarios de todas las facciones (formas del Cambiante para «Horror informe») */
+export function listLegendaries(): { key: string; name: string; type: 'lord' | 'hero'; art?: string }[] {
+  if (!gameFile) return [];
+  const seen = new Set<string>();
+  return gameFile.characters
+    .filter((c) => c.legendary && c.home && !/changeling/.test(c.key) && !seen.has(c.unit) && seen.add(c.unit))
+    .map((c) => ({ key: c.key, name: factionNames(c.home!).get(c.key) ?? c.name, type: c.type, art: artOfUnit(c.unit) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}
+
 export function listCharacters(faction?: string): CharacterSummary[] {
   addCampaignLeaders();
   if (!gameFile) return summaries.filter((s) => s.faction === (faction || DEFAULT_FACTION));
